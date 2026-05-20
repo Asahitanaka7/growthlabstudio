@@ -16,6 +16,14 @@ const LOGS_KEY = 'gls_activity_logs';
 const CONFIG_KEY = 'gls_site_config';
 const SERVICES_KEY = 'gls_services';
 
+// ── AUTH HEADER HELPER (ADD THIS) ──
+function _adminHeaders(){
+  return {
+    'Content-Type': 'application/json',
+    'x-admin-pass': sessionStorage.getItem('admin_pass') || ''
+  };
+}
+
 /* ── localStorage helpers (non-order data) ───────────────── */
 function getData(key, def=[]){ try{ return JSON.parse(localStorage.getItem(key)) ?? def; }catch{ return def; } }
 function setData(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
@@ -184,8 +192,11 @@ async function tryLogin(){
   loginView.style.display = 'none';
   adminApp.classList.add('show');
 
-  sessionStorage.setItem('gls_admin','1');
-  sessionStorage.setItem('gls_role', data.role || 'Admin');
+sessionStorage.setItem('gls_admin','1');
+sessionStorage.setItem('gls_role', data.role || 'Admin');
+
+// ✅ ADD THIS LINE (IMPORTANT)
+sessionStorage.setItem('admin_pass', val);
 
   await refreshOrdersCache();
 
