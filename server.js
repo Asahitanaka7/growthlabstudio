@@ -29,7 +29,7 @@ window.SUPABASE_ANON_KEY = "${process.env.SUPABASE_ANON_KEY || ''}";`);
 /* ═══════════════════════════════════════════════
    ADMIN API — protected by admin password header
 ═══════════════════════════════════════════════ */
-console.log("ADMIN_PASSWORD LOADED:", ADMIN_PASS);
+const ADMIN_PASS = process.env.ADMIN_PASSWORD;
 
 if (!ADMIN_PASS) {
   console.error('ADMIN_PASSWORD missing');
