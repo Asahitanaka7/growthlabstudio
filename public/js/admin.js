@@ -3,7 +3,6 @@
 ═══════════════════════════════════════════════════════════ */
 
 /* ── Default credentials ─────────────────────────────────── */
-const DEFAULT_PASS = 'GLS#2026@SecureAsahi';
 const PASS_KEY = 'gls_admin_pass';
 const TESTI_KEY = 'gls_testimonials';
 const OFFERS_KEY = 'gls_offers';
@@ -13,13 +12,9 @@ const NOTIFS_KEY = 'gls_notif_feed';
 const NOTIF_SETTINGS_KEY = 'gls_notif_settings';
 const ANN_KEY = 'gls_announcement';
 const STATS_KEY = 'gls_live_stats';
-const STAFF_KEY = 'gls_staff';
 const LOGS_KEY = 'gls_activity_logs';
 const CONFIG_KEY = 'gls_site_config';
 const SERVICES_KEY = 'gls_services';
-
-/* ── Get admin password ──────────────────────────────────── */
-function getAdminPass(){ return localStorage.getItem(PASS_KEY) || DEFAULT_PASS; }
 
 /* ── localStorage helpers (non-order data) ───────────────── */
 function getData(key, def=[]){ try{ return JSON.parse(localStorage.getItem(key)) ?? def; }catch{ return def; } }
@@ -87,9 +82,9 @@ function initRealtimeOrders(){
   );
 }
 
-/* ── State ───────────────────────────────────────────────── */
-let currentFilter='All', currentSearch='', activeOrderId=null;
-let editingOfferId=null, editingServiceId=null, editingStaffId=null;
+ /* ── State ───────────────────────────────────────────────── */
+let currentFilter = 'All', currentSearch = '', activeOrderId = null;
+let editingOfferId = null, editingServiceId = null;
 
 /* ── DOM refs ────────────────────────────────────────────── */
 const loginView=document.getElementById('admin-login');
@@ -99,7 +94,10 @@ const passInput=document.getElementById('admin-pass-input');
 
 /* ── Admin wrappers — use secure server-side API ── */
 function _adminHeaders(){
-  return { 'Content-Type':'application/json', 'x-admin-pass': getAdminPass() };
+  return { 
+    'Content-Type': 'application/json',
+    'x-admin-pass': sessionStorage.getItem('admin_pass')
+  };
 }
 
 async function adminGetOrders(){
@@ -160,44 +158,50 @@ function addLog(action){
    LOGIN
 ══════════════════════════════════════════════════════════ */
 async function tryLogin(){
-  const val=(passInput.value||'').trim();
-  const staff=getData(STAFF_KEY,[]).find(s=>s.pass===val);
-  if(val===getAdminPass() || staff){
-    // Show loading state
-    const loginBtn=document.getElementById('btn-admin-login');
-    if(loginBtn){loginBtn.disabled=true;loginBtn.textContent='Connecting...';}
+  const val = (passInput.value || '').trim();
 
-    loginView.style.display='none';
-    adminApp.classList.add('show');
-    sessionStorage.setItem('gls_admin','1');
-    const role = val===getAdminPass() ? 'Owner' : staff?.role || 'Staff';
-    sessionStorage.setItem('gls_role', role);
-    updateRoleBadge(role);
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: val })
+  });
 
-    // Fetch orders from Supabase before rendering
-    await refreshOrdersCache();
+  const data = await res.json();
 
-    initAllPanels();
-    addLog('Login: '+role);
-    if(loginBtn){loginBtn.disabled=false;loginBtn.textContent='Login';}
-  } else {
+  if(!data.success){
     loginErr.classList.add('show');
-    passInput.value='';
-    setTimeout(()=>loginErr.classList.remove('show'),3000);
+    passInput.value = '';
+    setTimeout(()=>loginErr.classList.remove('show'), 3000);
+    return;
+  }
+
+  const loginBtn = document.getElementById('btn-admin-login');
+  if(loginBtn){
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Connecting...';
+  }
+
+  loginView.style.display = 'none';
+  adminApp.classList.add('show');
+
+  sessionStorage.setItem('gls_admin','1');
+  sessionStorage.setItem('gls_role', data.role || 'Admin');
+
+  await refreshOrdersCache();
+
+  initAllPanels();
+  addLog('Login: ' + (data.role || 'Admin'));
+
+  if(loginBtn){
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Login';
   }
 }
 
-function updateRoleBadge(role){
-  const colors = { Owner:'linear-gradient(135deg,#fbbf24,#d97706)', Admin:'linear-gradient(135deg,#7c3aed,#4f46e5)', Moderator:'linear-gradient(135deg,#0891b2,#0e7490)', Staff:'linear-gradient(135deg,#059669,#047857)' };
-  document.querySelectorAll('#admin-role-badge,#admin-role-badge-top').forEach(el=>{
-    if(!el)return;
-    el.textContent=role;
-    el.style.background=colors[role]||colors.Staff;
-  });
-}
-
-document.getElementById('btn-admin-login').addEventListener('click',tryLogin);
-passInput.addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin();});
+document.getElementById('btn-admin-login').addEventListener('click', tryLogin);
+passInput.addEventListener('keydown', e => {
+  if(e.key === 'Enter') tryLogin();
+});
 
 // Security: no auto-login on refresh — session clears on page reload
 
@@ -245,7 +249,6 @@ async function refreshPanel(name){
   else if(name==='notifications'){ renderNotifList(); }
   else if(name==='services'){ renderServicesList(); }
   else if(name==='customers'){ renderCustomers(); }
-  else if(name==='staff'){ renderStaffList(); }
   else if(name==='logs'){ renderLogs(); }
   else if(name==='stats'){ loadStatsForm(); }
   else if(name==='settings'){ loadSettingsForm(); }
@@ -289,7 +292,6 @@ function initAllPanels(){
   renderNotifList();
   renderServicesList();
   renderCustomers();
-  renderStaffList();
   renderLogs();
   loadStatsForm();
   loadSettingsForm();
@@ -298,7 +300,6 @@ function initAllPanels(){
   initOfferForm();
   initPollForm();
   initServiceForm();
-  initStaffForm();
   initOrderFilters();
   initOrderModal();
   initBackup();
@@ -1076,57 +1077,6 @@ function initCustomerSearch(){
 }
 
 /* ══════════════════════════════════════════════════════════
-   STAFF
-══════════════════════════════════════════════════════════ */
-function getStaff(){ return getData(STAFF_KEY,[]); }
-function saveStaff(s){ setData(STAFF_KEY,s); }
-
-function initStaffForm(){
-  document.getElementById('btn-add-staff')&&document.getElementById('btn-add-staff').addEventListener('click',()=>{
-    document.getElementById('staff-form-wrap').style.display='block';
-  });
-  document.getElementById('btn-cancel-staff')&&document.getElementById('btn-cancel-staff').addEventListener('click',()=>{
-    document.getElementById('staff-form-wrap').style.display='none';
-  });
-  document.getElementById('btn-save-staff')&&document.getElementById('btn-save-staff').addEventListener('click',()=>{
-    const name=(document.getElementById('staff-name').value||'').trim();
-    const pass=(document.getElementById('staff-pass').value||'').trim();
-    const role=document.getElementById('staff-role').value||'Staff';
-    if(!name||!pass){ adminToast('Name and password required','error'); return; }
-    const staff=getStaff();
-    staff.push({id:'staff_'+Date.now(),name,pass,role,createdAt:new Date().toISOString()});
-    saveStaff(staff); document.getElementById('staff-form-wrap').style.display='none';
-    document.getElementById('staff-name').value=''; document.getElementById('staff-pass').value='';
-    renderStaffList();
-    addLog('Staff added: '+name+' ('+role+')');
-    adminToast('Staff account created!');
-  });
-}
-
-function renderStaffList(){
-  const list=document.getElementById('staff-list'); if(!list)return;
-  const staff=getStaff();
-  if(!staff.length){ list.innerHTML='<div class="empty-state glass-card" style="padding:2rem;border-radius:1rem"><div>No staff accounts. Add one above.</div></div>'; return; }
-  const roleColors={Staff:'#4ade80',Moderator:'#22d3ee',Admin:'#a855f7'};
-  list.innerHTML=staff.map(s=>`
-  <div class="glass-card" style="padding:1.25rem;border-radius:1rem;margin-bottom:.75rem;display:flex;align-items:center;gap:1rem">
-    <div style="flex:1">
-      <div style="font-weight:700;color:#fff">${s.name}</div>
-      <div style="font-size:.8rem;color:rgba(240,240,248,.4);margin-top:.2rem">Added ${s.createdAt?new Date(s.createdAt).toLocaleDateString('en-IN'):'-'}</div>
-    </div>
-    <span style="padding:.375rem .875rem;border-radius:99px;font-size:.75rem;font-weight:600;background:rgba(255,255,255,.07);color:${roleColors[s.role]||'#4ade80'}">${s.role}</span>
-    <button onclick="deleteStaff('${s.id}')" style="padding:.375rem .75rem;border-radius:.5rem;font-size:.75rem;font-weight:600;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25);cursor:pointer;font-family:var(--font)">Remove</button>
-  </div>`).join('');
-}
-
-window.deleteStaff=function(id){
-  if(!confirm('Remove this staff account?'))return;
-  saveStaff(getStaff().filter(s=>s.id!==id)); renderStaffList();
-  addLog('Staff removed: '+id);
-  adminToast('Staff removed','error');
-};
-
-/* ══════════════════════════════════════════════════════════
    PAYMENT SETTINGS
 ══════════════════════════════════════════════════════════ */
 const PAYMENT_KEY='gls_payment_cfg';
@@ -1243,9 +1193,16 @@ function initSettingsPanel(){
     const cur=(document.getElementById('cfg-cur-pass').value||'').trim();
     const nw=(document.getElementById('cfg-new-pass').value||'').trim();
     const msg=document.getElementById('pass-change-msg');
-    if(cur!==getAdminPass()){ if(msg){msg.textContent='❌ Current password is incorrect.';msg.style.color='#f87171';msg.style.display='block';} return; }
+   if (cur !== sessionStorage.getItem('admin_pass')) {
+  if (msg) {
+    msg.textContent = '❌ Current password is incorrect.';
+    msg.style.color = '#f87171';
+    msg.style.display = 'block';
+  }
+  return;
+}
     if(nw.length<6){ if(msg){msg.textContent='❌ New password must be at least 6 characters.';msg.style.color='#f87171';msg.style.display='block';} return; }
-    localStorage.setItem(PASS_KEY,nw);
+    sessionStorage.setItem('admin_pass', nw);
     document.getElementById('cfg-cur-pass').value=''; document.getElementById('cfg-new-pass').value='';
     if(msg){msg.textContent='✓ Password changed successfully!';msg.style.color='#4ade80';msg.style.display='block';setTimeout(()=>msg.style.display='none',3000);}
     addLog('Admin password changed');
