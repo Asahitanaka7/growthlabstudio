@@ -30,11 +30,32 @@ window.SUPABASE_ANON_KEY = "${process.env.SUPABASE_ANON_KEY || ''}";`);
    ADMIN API — protected by admin password header
 ═══════════════════════════════════════════════ */
 const ADMIN_PASS = process.env.ADMIN_PASSWORD;
+/* ═══════════════════════════════════════════════
+   ADMIN LOGIN API
+═══════════════════════════════════════════════ */
 
-if (!ADMIN_PASS) {
-  console.error('ADMIN_PASSWORD missing');
-  process.exit(1);
-}
+app.post('/api/admin/login', (req, res) => {
+  const { password } = req.body;
+
+  if (!password) {
+    return res.status(400).json({
+      success: false,
+      error: 'Password required'
+    });
+  }
+
+  if (password === ADMIN_PASS) {
+    return res.json({
+      success: true,
+      role: 'Owner'
+    });
+  }
+
+  return res.status(401).json({
+    success: false,
+    error: 'Invalid password'
+  });
+});
 
 function requireAdmin(req, res, next) {
   const pass = req.headers['x-admin-pass'] || '';
