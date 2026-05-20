@@ -1,0 +1,16 @@
+{
+  "name": "growthlab-studio",
+  "version": "1.0.0",
+  "description": "GrowthLab Studio - Instagram Growth Services",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.106.1",
+    "adm-zip": "^0.5.17",
+    "express": "^4.22.2",
+    "ws": "^8.20.1"
+  }
+}
