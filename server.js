@@ -29,7 +29,12 @@ window.SUPABASE_ANON_KEY = "${process.env.SUPABASE_ANON_KEY || ''}";`);
 /* ═══════════════════════════════════════════════
    ADMIN API — protected by admin password header
 ═══════════════════════════════════════════════ */
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'GLS@Admin2024';
+const ADMIN_PASS = process.env.ADMIN_PASSWORD;
+
+if (!ADMIN_PASS) {
+  console.error('ADMIN_PASSWORD missing');
+  process.exit(1);
+}
 
 function requireAdmin(req, res, next) {
   const pass = req.headers['x-admin-pass'] || '';
