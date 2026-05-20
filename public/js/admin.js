@@ -3,7 +3,7 @@
 ═══════════════════════════════════════════════════════════ */
 
 /* ── Default credentials ─────────────────────────────────── */
-const DEFAULT_PASS = 'GLS@Admin2024';
+const DEFAULT_PASS = 'GLS#2026@SecureAsahi';
 const PASS_KEY = 'gls_admin_pass';
 const TESTI_KEY = 'gls_testimonials';
 const OFFERS_KEY = 'gls_offers';
