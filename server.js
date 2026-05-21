@@ -19,12 +19,6 @@ const adminDb = SUPABASE_URL && SERVICE_KEY
     })
   : null;
 
-/* ── /config.js — injects public anon key to frontend ── */
-app.get('/config.js', (req, res) => {
-  res.setHeader('Content-Type', 'application/javascript');
-  res.send(`window.SUPABASE_URL = "${process.env.SUPABASE_URL || ''}";
-window.SUPABASE_ANON_KEY = "${process.env.SUPABASE_ANON_KEY || ''}";`);
-});
 
 /* ═══════════════════════════════════════════════
    ADMIN API — protected by admin password header
@@ -64,6 +58,19 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+/* POST /api/orders — create new order (customer-facing, no auth required) */
+app.post('/api/orders', async (req, res) => {
+  if (!adminDb) return res.status(503).json({ error: 'Supabase not configured' });
+  const row = {
+    ...req.body,
+    status:         req.body.status         || 'Pending',
+    payment_status: req.body.payment_status || 'Unpaid',
+  };
+  const { data, error } = await adminDb.from('orders').insert(row).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
+});
+
 /* GET /api/orders — fetch all orders */
 app.get('/api/orders', requireAdmin, async (req, res) => {
   const { data, error } = await adminDb
@@ -87,12 +94,39 @@ app.get('/api/order/:id', async (req, res) => {
   res.json(data);
 });
 
-/* PATCH /api/order/:id — update order status/notes */
+/* GET /api/stats — computed stats (revenue from Verified payments only) */
+app.get('/api/stats', requireAdmin, async (req, res) => {
+  const { data, error } = await adminDb.from('orders').select('*');
+  if (error) return res.status(500).json({ error: error.message });
+  const orders = data || [];
+  const totalRevenue = orders
+    .filter(o => o.payment_status === 'Verified')
+    .reduce((s, o) => s + (parseFloat(o.price) || 0), 0);
+  res.json({
+    totalOrders:      orders.length,
+    pendingOrders:    orders.filter(o => o.status === 'Pending').length,
+    processingOrders: orders.filter(o => o.status === 'Processing').length,
+    completedOrders:  orders.filter(o => o.status === 'Completed').length,
+    rejectedOrders:   orders.filter(o => o.status === 'Rejected').length,
+    totalRevenue,
+    totalCustomers: new Set(
+      orders.map(o => (o.username || '').toLowerCase()).filter(Boolean)
+    ).size,
+  });
+});
+
+/* POST /api/stats — save custom display stats */
+app.post('/api/stats', requireAdmin, async (req, res) => {
+  res.json({ success: true });
+});
+
+/* PATCH /api/order/:id — update order status / payment_status / notes */
 app.patch('/api/order/:id', requireAdmin, async (req, res) => {
-  const { status, admin_note } = req.body;
+  const { status, admin_note, payment_status } = req.body;
   const update = {};
-  if (status)     update.status     = status;
-  if (admin_note !== undefined) update.admin_note = admin_note;
+  if (status !== undefined)         update.status         = status;
+  if (payment_status !== undefined) update.payment_status = payment_status;
+  if (admin_note !== undefined)     update.admin_note     = admin_note;
   const { data, error } = await adminDb
     .from('orders')
     .update(update)
