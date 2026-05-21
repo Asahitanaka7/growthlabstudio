@@ -582,24 +582,29 @@ function initOrderFlow(){
     }
 
     // Save order (cloud + local fallback)
-    await OrderStorage.save({
-      orderId:orderData.orderId,
-      username:orderData.username,
-      service:orderData.service,
-      quantity:orderData.quantity,
-      postUrl:orderData.postUrl,
-      notes:orderData.notes,
-      amount:orderData.final,
-      normalAmount:orderData.normal,
-      whatsapp:customerWhatsApp||null,
-      // Use Storage URL if uploaded successfully, otherwise keep base64
-      profileScreenshot:profileUrl||profileScreenshot||null,
-      paymentScreenshot:paymentUrl||paymentScreenshot||null,
-      paymentStatus:'Unpaid',
-      orderStatus:'Pending',
-      adminNotes:[],
-      createdAt:new Date().toISOString(),
-    });
+   await OrderStorage.save({
+    order_id: orderData.orderId,
+    username: orderData.username,
+    service: orderData.service,
+    quantity: orderData.quantity,
+
+    post_url: orderData.postUrl,
+    notes: orderData.notes,
+
+    price: orderData.final,
+    normal_price: orderData.normal,
+
+    whatsapp: customerWhatsApp || null,
+
+    profile_screenshot_url: profileUrl,
+    payment_screenshot_url: paymentUrl,
+
+    payment_status: 'Unpaid',
+    status: 'Pending',
+
+    admin_note: null,
+    created_at: new Date().toISOString(),
+   });
 
     btnWA.disabled=false;
     btnWA.innerHTML=origBtnHTML;
