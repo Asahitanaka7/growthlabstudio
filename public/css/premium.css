@@ -1,0 +1,788 @@
+/* ═══════════════════════════════════════════════════════════
+   GrowthLab Studio — premium.css
+   iOS 18 / Apple / Tesla quality UI enhancements
+═══════════════════════════════════════════════════════════ */
+
+/* ── iOS Emoji Font ──────────────────────────────────────── */
+@font-face {
+  font-family: 'iOS-Emoji';
+  src: url('../emojis/ios-emoji.ttf') format('truetype');
+  font-display: swap;
+}
+.e {
+  font-family: 'iOS-Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  font-style: normal;
+  font-size: 1em;
+  display: inline-block;
+  vertical-align: -0.08em;
+  line-height: 1;
+  image-rendering: high-quality;
+}
+.e-lg { font-size: 1.4em; }
+.e-xl { font-size: 1.8em; }
+
+/* ── CSS Custom Properties – Premium Layer ───────────────── */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --blur-glass: blur(24px) saturate(180%);
+  --shadow-premium: 0 32px 64px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.3);
+  --shadow-glow: 0 0 40px rgba(124,58,237,.3), 0 0 80px rgba(124,58,237,.12);
+}
+
+/* ── Premium Scrollbar ───────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(124,58,237,.35); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(124,58,237,.6); }
+
+/* ── Selection ───────────────────────────────────────────── */
+::selection { background: rgba(124,58,237,.35); color: #fff; }
+
+/* ── Smooth text rendering ───────────────────────────────── */
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── GPU-accelerated layers ──────────────────────────────── */
+.glass-card,
+.service-card,
+.feature-card,
+.testimonial-card,
+.step-content,
+.contact-card {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* ── Enhanced glass card ─────────────────────────────────── */
+.glass-card {
+  background: rgba(14,12,34,.72);
+  backdrop-filter: var(--blur-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  border: 1px solid rgba(139,92,246,.14);
+  transition: border-color .3s ease, box-shadow .3s ease, transform .3s var(--ease-spring);
+}
+.glass-card:hover {
+  border-color: rgba(139,92,246,.28);
+}
+
+/* ── Magnetic button effect ──────────────────────────────── */
+.btn-magnetic {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .3s var(--ease-spring), box-shadow .3s ease;
+}
+.btn-magnetic:hover {
+  box-shadow: 0 12px 40px rgba(124,58,237,.45);
+}
+
+/* ── Primary button — premium ────────────────────────────── */
+.btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 60%, #6366f1 100%);
+  background-size: 200% 200%;
+  transition: all .4s var(--ease-smooth);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.12) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity .3s ease;
+  border-radius: inherit;
+}
+.btn-primary:hover::before { opacity: 1; }
+.btn-primary:hover {
+  background-position: right center;
+  box-shadow: 0 0 32px rgba(124,58,237,.55), 0 8px 24px rgba(0,0,0,.3);
+  transform: translateY(-2px) scale(1.01);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: .1s;
+}
+
+/* ── Tilt cards ──────────────────────────────────────────── */
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: transform .4s var(--ease-spring);
+}
+
+/* ── Premium hover glow on cards ─────────────────────────── */
+.service-card,
+.feature-card {
+  transition: all .35s var(--ease-spring);
+  position: relative;
+  overflow: hidden;
+}
+.service-card::after,
+.feature-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(124,58,237,.1) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity .35s ease;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.service-card:hover::after,
+.feature-card:hover::after { opacity: 1; }
+.service-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  border-color: rgba(124,58,237,.4) !important;
+  box-shadow: 0 20px 48px rgba(0,0,0,.35), 0 0 32px rgba(124,58,237,.15);
+}
+.feature-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  box-shadow: 0 16px 40px rgba(0,0,0,.3), 0 0 24px rgba(124,58,237,.12);
+}
+
+/* ── Live stat cards ─────────────────────────────────────── */
+.live-stat-card {
+  transition: all .35s var(--ease-spring);
+}
+.live-stat-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 0 40px rgba(124,58,237,.25);
+  border-color: rgba(124,58,237,.4) !important;
+}
+
+/* ── Reveal upgrade — spring entry ───────────────────────── */
+/* .reveal base is in style.css; premium enhances the visible transition */
+.reveal-js {
+  opacity: 0;
+  transform: translateY(32px) scale(0.98);
+}
+.reveal.visible {
+  opacity: 1 !important;
+  transform: translateY(0) scale(1) !important;
+  transition: opacity .55s var(--ease-out), transform .55s var(--ease-out);
+}
+
+/* ── Premium input focus ─────────────────────────────────── */
+.input-base, .textarea-base {
+  transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.input-base:focus, .textarea-base:focus {
+  border-color: rgba(124,58,237,.7);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.18), 0 1px 8px rgba(0,0,0,.2);
+  background: rgba(255,255,255,.07);
+}
+
+/* ── Navbar glow on scroll ───────────────────────────────── */
+#navbar.scrolled {
+  background: rgba(7,7,18,.88);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  box-shadow: 0 4px 32px rgba(0,0,0,.4), 0 1px 0 rgba(124,58,237,.15);
+}
+
+/* ── Hero grid subtle animation ──────────────────────────── */
+.hero-grid {
+  animation: gridDrift 20s linear infinite;
+}
+@keyframes gridDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 60px 60px; }
+}
+
+/* ── Orb enhancement ─────────────────────────────────────── */
+.hero-orb-1, .hero-orb-2, .hero-orb-3 {
+  filter: blur(1px);
+}
+
+/* ── Premium badge ───────────────────────────────────────── */
+.hero-badge {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.hero-badge-dot {
+  box-shadow: 0 0 8px rgba(167,139,250,.8), 0 0 16px rgba(167,139,250,.4);
+}
+
+/* ── Countdown blocks ────────────────────────────────────── */
+.countdown-block {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all .2s var(--ease-spring);
+}
+.countdown-block:hover {
+  background: rgba(255,255,255,.1);
+  transform: scale(1.05);
+}
+
+/* ── Offer section glow ──────────────────────────────────── */
+.offer-wrap {
+  box-shadow: 0 0 80px rgba(124,58,237,.25), 0 0 160px rgba(124,58,237,.1), inset 0 0 60px rgba(124,58,237,.06);
+}
+
+/* ── Step cards hover ────────────────────────────────────── */
+.step-content {
+  transition: all .3s var(--ease-spring);
+}
+.step-content:hover {
+  transform: translateY(-4px);
+  border-color: rgba(124,58,237,.3) !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.3);
+}
+
+/* ── WhatsApp button glow ────────────────────────────────── */
+.btn-wa:hover {
+  box-shadow: 0 0 48px rgba(37,211,102,.6), 0 8px 24px rgba(37,211,102,.3);
+  transform: translateY(-3px) scale(1.02);
+}
+
+/* ── Contact cards ───────────────────────────────────────── */
+.contact-card {
+  transition: all .3s var(--ease-spring);
+}
+.contact-card:hover {
+  transform: translateY(-4px) translateX(2px);
+  box-shadow: 0 12px 32px rgba(0,0,0,.3);
+}
+
+/* ── FAQ hover ───────────────────────────────────────────── */
+.faq-item {
+  transition: all .25s var(--ease-smooth);
+}
+.faq-item.open {
+  box-shadow: 0 0 24px rgba(124,58,237,.12);
+}
+
+/* ── Testimonial card scroll animation ───────────────────── */
+.testimonial-card {
+  transition: all .3s var(--ease-spring);
+}
+.testimonial-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(124,58,237,.3) !important;
+  box-shadow: 0 16px 40px rgba(0,0,0,.3), 0 0 20px rgba(124,58,237,.1);
+}
+
+/* ── Admin nav transitions ───────────────────────────────── */
+.admin-nav-item {
+  transition: all .2s var(--ease-smooth);
+}
+.admin-nav-item:hover {
+  transform: translateX(3px);
+}
+.admin-nav-item.active {
+  box-shadow: 0 0 16px rgba(124,58,237,.15);
+}
+
+/* ── Admin panel reveal ──────────────────────────────────── */
+.admin-panel.active {
+  animation: adminPanelIn .35s var(--ease-out) both;
+}
+@keyframes adminPanelIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Admin stat cards ────────────────────────────────────── */
+.admin-stat {
+  transition: all .3s var(--ease-spring);
+  cursor: default;
+}
+.admin-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+
+/* ── Admin order modal ───────────────────────────────────── */
+.admin-modal-overlay.open .admin-modal {
+  animation: modalIn .4s var(--ease-spring) both;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(.92) translateY(24px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM CURSOR GLOW
+══════════════════════════════════════════════════════════ */
+#cursor-glow {
+  position: fixed;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,58,237,.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: opacity .3s ease;
+  will-change: transform;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM PAGE LOADER
+══════════════════════════════════════════════════════════ */
+#page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #070712;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1.5rem;
+  transition: opacity .25s ease, visibility .25s ease;
+}
+#page-loader.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s ease, visibility .25s ease;
+}
+.loader-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(124,58,237,.5);
+  animation: loaderPulse 1.2s ease-in-out infinite;
+}
+.loader-logo svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.loader-bar-track {
+  width: 120px;
+  height: 2px;
+  background: rgba(255,255,255,.08);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #7c3aed, #a855f7, #4f46e5);
+  border-radius: 99px;
+  animation: loaderBar 1.2s var(--ease-smooth) forwards;
+}
+@keyframes loaderPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(124,58,237,.5); }
+  50% { transform: scale(1.06); box-shadow: 0 0 60px rgba(124,58,237,.8); }
+}
+@keyframes loaderBar {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+.loader-text {
+  font-family: var(--font);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: rgba(240,240,248,.25);
+  text-transform: uppercase;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM SCROLL PROGRESS BAR
+══════════════════════════════════════════════════════════ */
+#scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #7c3aed, #a855f7, #3b82f6);
+  z-index: 9999;
+  width: 0%;
+  transition: width .1s linear;
+  box-shadow: 0 0 8px rgba(124,58,237,.6);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM TOAST UPGRADE
+══════════════════════════════════════════════════════════ */
+.toast {
+  border: 1px solid rgba(124,58,237,.25);
+  box-shadow: 0 12px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(124,58,237,.08), 0 0 20px rgba(124,58,237,.1);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* ══════════════════════════════════════════════════════════
+   FULL RESPONSIVE — MOBILE PREMIUM
+══════════════════════════════════════════════════════════ */
+
+/* ── Ultra-wide (1600px+) ────────────────────────────────── */
+@media (min-width: 1600px) {
+  .container { max-width: 1400px; }
+  .hero-title { font-size: 5.5rem; }
+  .section-title { font-size: 3.5rem; }
+  .services-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* ── Desktop large (1200-1599px) ─────────────────────────── */
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .services-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* ── Tablet landscape (900-1199px) ──────────────────────── */
+@media (max-width: 1199px) {
+  .contact-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .admin-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Tablet portrait (600-899px) ────────────────────────── */
+@media (max-width: 900px) {
+  section { padding: 3.5rem 0; }
+  .hero-stats { max-width: 100%; }
+  .notice-grid { grid-template-columns: 1fr; }
+  .services-grid { grid-template-columns: repeat(2, 1fr); }
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+  .steps-grid { grid-template-columns: repeat(2, 1fr); }
+  .testimonials-grid { grid-template-columns: 1fr; }
+  .admin-detail-grid { grid-template-columns: 1fr; }
+  .admin-screenshots { grid-template-columns: 1fr; }
+}
+
+/* ── Mobile large (480-599px) ────────────────────────────── */
+@media (max-width: 600px) {
+  .container { padding: 0 1rem; }
+  .hero-ctas { flex-direction: column; align-items: center; }
+  .btn-hero-primary, .btn-hero-outline { width: 100%; max-width: 280px; justify-content: center; }
+  .hero-icons { gap: .875rem; }
+  .hero-icon-box { width: 40px; height: 40px; border-radius: 12px; }
+  .hero-stats { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .hero-stat-val { font-size: 1.25rem; }
+  .live-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .services-grid { grid-template-columns: 1fr; }
+  .features-grid { grid-template-columns: 1fr; }
+  .steps-grid { grid-template-columns: 1fr; }
+  .offer-pct { font-size: clamp(3rem, 18vw, 5rem); }
+  .countdown-row { gap: .375rem; }
+  .countdown-block { min-width: 44px; font-size: 1.25rem; padding: .375rem .625rem; }
+  .calc-card { padding: 1.25rem; }
+  .order-wrap { padding: 0; }
+  .notice-grid { grid-template-columns: 1fr; }
+  .section-title { font-size: clamp(1.75rem, 7vw, 2.5rem); }
+  .contact-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  /* Admin responsive */
+  .admin-stats-grid { grid-template-columns: 1fr 1fr; }
+  .admin-detail-grid { grid-template-columns: 1fr; }
+  .admin-screenshots { grid-template-columns: 1fr; }
+  .admin-status-row { flex-wrap: wrap; gap: .5rem; }
+  .orders-table th:nth-child(3), .orders-table td:nth-child(3),
+  .orders-table th:nth-child(4), .orders-table td:nth-child(4),
+  .orders-table th:nth-child(7), .orders-table td:nth-child(7) { display: none; }
+}
+
+/* ── Mobile small (<480px) ───────────────────────────────── */
+@media (max-width: 479px) {
+  .nav-logo-text { font-size: 1rem; }
+  .hero-badge span { font-size: .78rem; }
+  .live-stats-grid { grid-template-columns: 1fr 1fr; }
+  .live-stat-num { font-size: 2rem; }
+  .countdown-block { min-width: 38px; font-size: 1.1rem; padding: .3rem .5rem; }
+  .faq-q-text { font-size: .875rem; }
+  .admin-main { padding: .75rem; }
+  .admin-topbar { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .admin-stats-grid { grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .admin-stat-num { font-size: 1.5rem; }
+}
+
+/* ── Safe area for iPhone notch/home bar ─────────────────── */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  #navbar { padding-top: env(safe-area-inset-top); }
+  #toast-container { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* ── Touch optimization ──────────────────────────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* Remove hover states that don't make sense on touch */
+  .service-card:hover, .feature-card:hover { transform: none; box-shadow: none; }
+  .glass-card:hover { border-color: rgba(139,92,246,.14); }
+  /* Better tap targets */
+  .admin-nav-item { padding: .875rem 1rem; min-height: 48px; }
+  .btn-view-order { padding: .5rem 1rem; min-height: 36px; }
+  /* Active state for touch feedback */
+  .btn-primary:active { transform: scale(0.97); opacity: .9; }
+  .btn-wa:active { transform: scale(0.97); opacity: .9; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM FLOATING PARTICLES
+══════════════════════════════════════════════════════════ */
+.particle {
+  position: fixed;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(124,58,237,.5);
+  pointer-events: none;
+  z-index: 0;
+  animation: particleFloat var(--dur, 8s) ease-in-out infinite var(--delay, 0s);
+  opacity: 0;
+}
+@keyframes particleFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0; }
+  20% { opacity: .6; }
+  80% { opacity: .3; }
+  50% { transform: translate(var(--tx, 40px), var(--ty, -80px)) scale(0.7); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   GRADIENT ANIMATED TEXT
+══════════════════════════════════════════════════════════ */
+.gradient-text {
+  background: linear-gradient(135deg, #c4b5fd, #a855f7, #6366f1, #3b82f6, #a855f7);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradientShift 6s ease infinite;
+}
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM HERO STAT SEPARATOR
+══════════════════════════════════════════════════════════ */
+.hero-stat-sep {
+  width: 1px;
+  background: rgba(255,255,255,.1);
+  align-self: stretch;
+  margin: .25rem 0;
+}
+
+/* ══════════════════════════════════════════════════════════
+   BUTTON RIPPLE EFFECT
+══════════════════════════════════════════════════════════ */
+@keyframes ripple {
+  from { transform: scale(0); opacity: .6; }
+  to   { transform: scale(3); opacity: 0; }
+}
+.ripple-effect {
+  position: absolute;
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  background: rgba(255,255,255,.2);
+  transform: scale(0);
+  animation: ripple .5s ease-out forwards;
+  pointer-events: none;
+  margin-top: -30px;
+  margin-left: -30px;
+}
+
+/* ══════════════════════════════════════════════════════════
+   ANNOUNCEMENT BAR ENHANCEMENT
+══════════════════════════════════════════════════════════ */
+#announcement-bar {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ══════════════════════════════════════════════════════════
+   ADMIN ENHANCED
+══════════════════════════════════════════════════════════ */
+.admin-sidebar {
+  transition: transform .3s var(--ease-spring), box-shadow .3s ease;
+  background: rgba(8,7,20,.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.admin-login-box {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 60px rgba(124,58,237,.15);
+  animation: modalIn .5s var(--ease-spring) both;
+}
+.admin-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 100% 0%, rgba(124,58,237,.08), transparent 60%);
+  pointer-events: none;
+  border-radius: inherit;
+}
+.btn-view-order {
+  transition: all .2s var(--ease-spring);
+}
+.btn-view-order:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(124,58,237,.3);
+}
+
+/* ══════════════════════════════════════════════════════════
+   OFFER POPUP GLOW
+══════════════════════════════════════════════════════════ */
+.offer-popup-box {
+  animation: popupIn .45s var(--ease-spring) forwards;
+}
+
+/* ══════════════════════════════════════════════════════════
+   STEP INDICATOR DOTS — ORDER FLOW
+══════════════════════════════════════════════════════════ */
+.step-dot.active {
+  box-shadow: 0 0 0 4px rgba(124,58,237,.2), 0 0 16px rgba(124,58,237,.4);
+  animation: stepPulse 2s ease-in-out infinite;
+}
+@keyframes stepPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(124,58,237,.2), 0 0 16px rgba(124,58,237,.4); }
+  50% { box-shadow: 0 0 0 6px rgba(124,58,237,.12), 0 0 24px rgba(124,58,237,.55); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM FORM GROUP ANIMATION
+══════════════════════════════════════════════════════════ */
+.form-group {
+  position: relative;
+}
+.form-label {
+  transition: color .2s ease;
+}
+.form-group:focus-within .form-label {
+  color: rgba(168,85,247,.9);
+}
+
+/* ══════════════════════════════════════════════════════════
+   iOS-STYLE ORDER CONFIRMATION
+══════════════════════════════════════════════════════════ */
+.confirm-icon-wrap {
+  box-shadow: 0 0 48px rgba(74,222,128,.3), 0 0 96px rgba(74,222,128,.1);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SHIMMER LOADING SKELETON
+══════════════════════════════════════════════════════════ */
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: .5rem;
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   TRUST BADGES — Step 3 Payment
+══════════════════════════════════════════════════════════ */
+.trust-badges-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  flex-wrap: wrap;
+  margin: .875rem 0 .25rem;
+}
+.trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .35rem .75rem;
+  border-radius: 2rem;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.09);
+  font-size: .72rem;
+  font-weight: 600;
+  color: rgba(240,240,248,.55);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.trust-badge svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+.trust-badge.tb-green  { color: #4ade80; border-color: rgba(74,222,128,.2);  background: rgba(74,222,128,.06); }
+.trust-badge.tb-blue   { color: #60a5fa; border-color: rgba(96,165,250,.2);  background: rgba(96,165,250,.06); }
+.trust-badge.tb-purple { color: #c084fc; border-color: rgba(192,132,252,.2); background: rgba(192,132,252,.06); }
+.trust-badge.tb-yellow { color: #fbbf24; border-color: rgba(251,191,36,.2);  background: rgba(251,191,36,.06); }
+.payment-secure-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  font-size: .72rem;
+  color: rgba(240,240,248,.28);
+  margin-top: .5rem;
+}
+.payment-secure-label svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════════════════════
+   QR UPLOAD ZONE — Admin Payment Settings
+══════════════════════════════════════════════════════════ */
+.upload-zone {
+  position: relative;
+  border: 2px dashed rgba(124,58,237,.3);
+  border-radius: .875rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  background: rgba(124,58,237,.04);
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: rgba(124,58,237,.6);
+  background: rgba(124,58,237,.08);
+}
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.upload-zone-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: .625rem;
+}
+.upload-zone-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: rgba(124,58,237,.5);
+  stroke-width: 2;
+}
+.upload-zone-title {
+  font-size: .875rem;
+  font-weight: 600;
+  color: rgba(240,240,248,.6);
+}
+.upload-zone-hint {
+  font-size: .75rem;
+  color: rgba(240,240,248,.3);
+  margin-top: .25rem;
+}
+
+/* ══════════════════════════════════════════════════════════
+   SPIN ANIMATION — Refresh button
+══════════════════════════════════════════════════════════ */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
