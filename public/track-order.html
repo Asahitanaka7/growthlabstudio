@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TCFSP3MC');</script>
+<!-- End Google Tag Manager -->
+  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Order — GrowthLab Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TCFSP3MC"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+  
+<!-- ── Navbar ── -->
+<nav id="navbar" class="scrolled">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">
+        <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <span class="nav-logo-text">
+        <span class="gradient-text">GrowthLab</span><span> Studio</span>
+      </span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html#services">Services</a>
+      <a href="index.html#calculator">Pricing</a>
+      <a href="index.html#order">Order</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="index.html#order" class="btn-primary btn-nav-cta" style="padding:.5rem 1.25rem;border-radius:.5rem;font-size:.875rem;font-weight:600;text-decoration:none">Place Order</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Track Page ── -->
+<div class="track-page" style="padding-top:7rem">
+  <button class="btn-back-home" onclick="history.back()">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    Back
+  </button>
+
+  <div class="track-header">
+    <div class="track-icon">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <h1 class="section-title" style="font-size:2rem">Track Your <span class="gradient-text">Order</span></h1>
+    <p style="color:var(--muted);margin-top:.5rem;font-size:.95rem">Enter your Order ID to see the latest status</p>
+  </div>
+
+  <!-- Search -->
+  <div class="track-search glass-card">
+    <div class="track-input-row">
+      <input type="text" id="track-input" class="input-base track-input" placeholder="GLS-123456" maxlength="14" />
+      <button class="btn-primary btn-track-search" id="btn-track-order">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Search
+      </button>
+    </div>
+    <div style="margin-top:.75rem;font-size:.8rem;color:rgba(240,240,248,.3)">
+      Your Order ID was shown on the confirmation screen (e.g. GLS-231866)
+    </div>
+    <div style="margin-top:.75rem;padding:.625rem .875rem;border-radius:.625rem;background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);font-size:.78rem;color:rgba(165,180,252,.85);display:flex;align-items:flex-start;gap:.5rem">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Track any order from any device using your Order ID (e.g. GLS-231866)
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="track-result glass-card" id="track-result">
+    <div class="result-header">
+      <div>
+        <div class="result-id-label">ORDER ID</div>
+        <div class="result-id-value" id="result-order-id">—</div>
+      </div>
+      <div id="result-status-badge" class="status-badge status-pending">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Pending
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar-track">
+      <div class="progress-step">
+        <div class="progress-dot" id="prog-dot-1"><span>1</span></div>
+        <div class="progress-lbl" id="prog-lbl-1">Pending</div>
+      </div>
+      <div class="progress-line" id="prog-line-1"></div>
+      <div class="progress-step">
+        <div class="progress-dot" id="prog-dot-2"><span>2</span></div>
+        <div class="progress-lbl" id="prog-lbl-2">Verified</div>
+      </div>
+      <div class="progress-line" id="prog-line-2"></div>
+      <div class="progress-step">
+        <div class="progress-dot" id="prog-dot-3"><span>3</span></div>
+        <div class="progress-lbl" id="prog-lbl-3">Processing</div>
+      </div>
+      <div class="progress-line" id="prog-line-3"></div>
+      <div class="progress-step">
+        <div class="progress-dot" id="prog-dot-4"><span>4</span></div>
+        <div class="progress-lbl" id="prog-lbl-4">Completed</div>
+      </div>
+    </div>
+
+    <!-- Details grid -->
+    <div class="details-grid">
+      <div class="detail-cell"><div class="detail-lbl">Username</div><div class="detail-val" id="result-username">—</div></div>
+      <div class="detail-cell"><div class="detail-lbl">Service</div><div class="detail-val" id="result-service">—</div></div>
+      <div class="detail-cell"><div class="detail-lbl">Quantity</div><div class="detail-val" id="result-quantity">—</div></div>
+      <div class="detail-cell"><div class="detail-lbl">Amount</div><div class="detail-val" id="result-amount">—</div></div>
+      <div class="detail-cell"><div class="detail-lbl">Payment</div><div class="detail-val" id="result-payment">—</div></div>
+      <div class="detail-cell"><div class="detail-lbl">Date</div><div class="detail-val" id="result-date">—</div></div>
+    </div>
+
+    <div class="status-note" id="result-status-note">
+      Your order is under review. Delivery starts after payment confirmation.
+    </div>
+
+    <div class="track-info-box glass-card" style="margin-top:1.25rem">
+      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.18-1.18a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 15.92z"/></svg>
+      <p>Need help? Contact us on <a href="https://wa.me/919311723941" target="_blank" rel="noopener" style="color:#25d366;font-weight:600">WhatsApp</a> with your Order ID for a real-time update from our team.</p>
+    </div>
+  </div>
+
+  <!-- Not found -->
+  <div class="track-not-found glass-card" id="track-not-found">
+    <div class="track-nf-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+    <div class="track-nf-title">Order Not Found</div>
+    <div class="track-nf-sub">
+      No order found with that ID. Please double-check and try again.<br>
+      Order IDs look like: <span style="font-family:'Courier New',monospace;color:#a855f7">GLS-231866</span>
+    </div>
+    <a href="index.html#order" style="display:inline-block;margin-top:1.25rem;padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem;font-weight:600;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7c3aed,#4f46e5)">
+      Place a New Order
+    </a>
+  </div>
+
+  <!-- Info boxes -->
+  <div style="margin-top:2rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="notice-box yellow">
+      <div class="notice-box-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div><div class="notice-box-title">Delivery Time</div><div class="notice-box-text">5 minutes to 24 hours depending on server load.</div></div>
+    </div>
+    <div class="notice-box blue">
+      <div class="notice-box-icon"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg></div>
+      <div><div class="notice-box-title">Refill Policy</div><div class="notice-box-text">Free refill within 30 days if followers drop.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Footer ── -->
+<footer style="margin-top:4rem">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-copy">&copy; 2026 GrowthLab Studio. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const STATUS_CONFIG = {
+    'Pending':    { label:'Pending',    step:1, color:'#f59e0b', note:'Your order is under review. Delivery starts after payment confirmation.' },
+    'Verified':   { label:'Verified',   step:2, color:'#3b82f6', note:'Payment verified! Your order is queued and will start processing soon.' },
+    'Processing': { label:'Processing', step:3, color:'#8b5cf6', note:'Order is being processed. Your Instagram account will see growth shortly.' },
+    'Completed':  { label:'Completed',  step:4, color:'#10b981', note:'Order completed! Your followers/likes have been delivered successfully.' },
+    'Cancelled':  { label:'Cancelled',  step:0, color:'#ef4444', note:'This order was cancelled. Contact support if this was a mistake.' },
+  };
+
+  function $(id){ return document.getElementById(id); }
+
+  function setProgress(step){
+    for(let i=1;i<=4;i++){
+      const dot=$('prog-dot-'+i);
+      const lbl=$('prog-lbl-'+i);
+      const line=$('prog-line-'+i);
+      if(!dot)continue;
+      dot.classList.toggle('active', i<=step);
+      dot.classList.toggle('done', i<step);
+      if(lbl) lbl.classList.toggle('active', i<=step);
+      if(line) line.classList.toggle('active', i<step);
+    }
+  }
+
+  function showResult(order){
+    const statusKey = order.status || 'Pending';
+    const cfg = STATUS_CONFIG[statusKey] || STATUS_CONFIG['Pending'];
+    let extra={};
+    try{ extra=JSON.parse(order.notes||'{}'); }catch{}
+
+    // Badge
+    const badge=$('result-status-badge');
+    if(badge){
+      badge.textContent=cfg.label;
+      badge.style.background=cfg.color+'22';
+      badge.style.color=cfg.color;
+      badge.style.borderColor=cfg.color+'55';
+    }
+
+    // Fields
+    $('result-order-id') && ($('result-order-id').textContent = order.order_id);
+    $('result-username') && ($('result-username').textContent = '@'+(order.username||'—'));
+    $('result-service')  && ($('result-service').textContent  = order.service||'—');
+    $('result-quantity') && ($('result-quantity').textContent = (order.quantity||0).toLocaleString());
+    $('result-amount')   && ($('result-amount').textContent   = 'Rs.'+(order.price||extra.normalAmount||0));
+    $('result-payment')  && ($('result-payment').textContent  = extra.paymentStatus||'Pending Verification');
+    $('result-date')     && ($('result-date').textContent     = order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—');
+    $('result-status-note') && ($('result-status-note').textContent = cfg.note);
+
+    setProgress(cfg.step);
+    $('track-result') && ($('track-result').style.display='block');
+    $('track-not-found') && ($('track-not-found').style.display='none');
+  }
+
+  function showNotFound(){
+    $('track-result') && ($('track-result').style.display='none');
+    $('track-not-found') && ($('track-not-found').style.display='block');
+  }
+
+  async function searchOrder(){
+    const input = $('track-input');
+    const btn   = $('btn-track-order');
+    const raw   = (input?input.value:'').trim().toUpperCase();
+    const id    = raw.startsWith('GLS-') ? raw : (raw ? 'GLS-'+raw : '');
+    if(!id){ if(input){input.focus();input.style.borderColor='#f87171';} return; }
+    if(input) input.style.borderColor='';
+
+    const origHTML = btn ? btn.innerHTML : '';
+    if(btn){ btn.disabled=true; btn.innerHTML='<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;animation:spin .7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg> Searching...'; }
+
+    const _TRACK_API = "";
+    try {
+      const res = await fetch(`${_TRACK_API}/api/order/`+encodeURIComponent(id));
+      if(res.status===404){ showNotFound(); }
+      else if(res.ok){ showResult(await res.json()); }
+      else { showNotFound(); }
+    } catch(e){ showNotFound(); }
+
+    if(btn){ btn.disabled=false; btn.innerHTML=origHTML; }
+  }
+
+  document.addEventListener('DOMContentLoaded',()=>{
+    const btn=$('btn-track-order');
+    const input=$('track-input');
+    if(btn) btn.addEventListener('click', searchOrder);
+    if(input) input.addEventListener('keydown', e=>{ if(e.key==='Enter') searchOrder(); });
+
+    // Auto-search if URL has ?id=GLS-XXXXXX
+    const params = new URLSearchParams(window.location.search);
+    const autoId = params.get('id')||params.get('order');
+    if(autoId){ input&&(input.value=autoId); searchOrder(); }
+  });
+})();
+</script>
+</body>
+</html>
