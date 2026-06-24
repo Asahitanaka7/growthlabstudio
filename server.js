@@ -855,15 +855,15 @@ function webhookParams(provider, req) {
 
   switch (provider) {
     case 'cpx':
-      /* CPX sends GET:
-         ?trans_id=&user_id=&amount_local=&status=1&hash= */
+      /* CPX sends GET with {secure_hash} placeholder (not {hash}):
+         ?user_id=&trans_id=&amount_local=&status=1&hash={secure_hash} */
       return {
         user_id:  q.user_id  || b.user_id,
         offer_id: q.trans_id || b.trans_id || null,
-        /* amount_local is in cents (USD). Convert to coins: 1 cent = 1 coin */
         amount:   q.amount_local || b.amount_local || q.amount || b.amount,
         status:   q.status   || b.status,
-        hash:     q.hash     || b.hash,
+        /* accept both param names — {secure_hash} is the correct CPX placeholder */
+        hash:     q.hash || q.secure_hash || b.hash || b.secure_hash,
       };
     default:
       return {
