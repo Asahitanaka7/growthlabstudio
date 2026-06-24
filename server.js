@@ -925,14 +925,57 @@ function verifyWebhookSignature(provider, req, params) {
 
 /* Shared handler used by both GET and POST routes */
 async function handleWebhook(req, res) {
-  if (!adminDb) return res.status(503).send('1'); // CPX expects plain "1" on error too
+  if (!adminDb) return res.status(503).send('1');
   const { provider } = req.params;
   const params = webhookParams(provider, req);
 
-  /* CPX: only process status=1 (completed) */
-  if (provider === 'cpx' && String(params.status) !== '1') {
-    console.log(`[webhook/cpx] status=${params.status} — not rewarding`);
-    return res.send('1'); // CPX expects "1" as OK response regardless
+  const { user_id, offer_id, amount, status } = params;
+  const statusStr = String(status || '');
+
+  /* ── CPX status=2 → reversed transaction (claw back coins) ── */
+  if (provider === 'cpx' && statusStr === '2') {
+    console.log(`[webhook/cpx] reversal for trans_id=${offer_id} user=${user_id}`);
+    if (offer_id) {
+      /* Find the original reward transaction */
+      const { data: orig } = await adminDb.from('wallet_transactions')
+        .select('id, amount, user_id')
+        .eq('provider_offer_id', String(offer_id))
+        .eq('provider', 'cpx')
+        .eq('status', 'completed')
+        .maybeSingle();
+
+      if (orig) {
+        const { data: user } = await adminDb.from('earn_users')
+          .select('coins, lifetime_earned').eq('id', orig.user_id).maybeSingle();
+        if (user) {
+          await adminDb.from('earn_users').update({
+            coins:           Math.max(0, (user.coins || 0) - orig.amount),
+            lifetime_earned: Math.max(0, (user.lifetime_earned || 0) - orig.amount),
+          }).eq('id', orig.user_id);
+
+          const now = new Date().toISOString();
+          await adminDb.from('wallet_transactions').insert({
+            user_id:           orig.user_id,
+            amount:            -orig.amount,
+            source:            'reversal_cpx',
+            provider:          'cpx',
+            provider_offer_id: offer_id + '_reversed',
+            status:            'reversed',
+            created_at:        now,
+          });
+          /* Mark original as reversed */
+          await adminDb.from('wallet_transactions').update({ status: 'reversed' }).eq('id', orig.id);
+          console.log(`[webhook/cpx] reversed ${orig.amount} coins from user ${orig.user_id}`);
+        }
+      }
+    }
+    return res.send('1'); // always return 1 so CPX doesn't retry
+  }
+
+  /* ── CPX: only reward on status=1 (completed) ── */
+  if (provider === 'cpx' && statusStr !== '1') {
+    console.log(`[webhook/cpx] status=${statusStr} — ignoring`);
+    return res.send('1');
   }
 
   /* Signature check */
@@ -941,19 +984,19 @@ async function handleWebhook(req, res) {
     return res.status(403).send('0');
   }
 
-  const { user_id, offer_id, amount } = params;
   if (!user_id || !amount || Number(amount) <= 0) {
-    console.warn(`[webhook/${provider}] missing params:`, params);
+    console.warn(`[webhook/${provider}] missing params:`, { user_id, amount, offer_id });
     return res.status(400).send('0');
   }
 
-  /* Idempotency: reject duplicate trans_id / offer_id */
+  /* Idempotency: block duplicate trans_id */
   if (offer_id) {
     const { data: dup } = await adminDb.from('wallet_transactions')
-      .select('id').eq('provider_offer_id', String(offer_id)).eq('provider', provider).maybeSingle();
+      .select('id').eq('provider_offer_id', String(offer_id)).eq('provider', provider)
+      .eq('status', 'completed').maybeSingle();
     if (dup) {
       console.log(`[webhook/${provider}] duplicate offer_id ${offer_id} — skipped`);
-      return res.send('1'); // still 1 so provider doesn't retry
+      return res.send('1');
     }
   }
 
@@ -988,8 +1031,6 @@ async function handleWebhook(req, res) {
   });
 
   console.log(`[webhook/${provider}] ✓ +${coins} coins → user ${user_id} (offer ${offer_id})`);
-
-  /* CPX expects plain text "1" as success */
   res.send('1');
 }
 
