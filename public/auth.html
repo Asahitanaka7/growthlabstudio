@@ -71,92 +71,130 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script>
-    async function handleCallback() {
-      // Load Supabase config
-      let cfg = { supabaseUrl: '', supabaseAnonKey: '' };
-      try {
-        const r = await fetch('/api/earn/config');
-        if (r.ok) cfg = await r.json();
-      } catch (e) {
-        showError('Failed to load configuration. Please try again.');
+<script>
+async function handleCallback() {
+  let cfg = { supabaseUrl: '', supabaseAnonKey: '' };
+
+  try {
+    const r = await fetch('/api/earn/config');
+    if (r.ok) cfg = await r.json();
+  } catch (e) {
+    showError('Failed to load configuration.');
+    return;
+  }
+
+  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+    showError('Supabase configuration missing.');
+    return;
+  }
+
+  const sb = supabase.createClient(
+    cfg.supabaseUrl,
+    cfg.supabaseAnonKey,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    }
+  );
+
+  console.log('Callback URL:', window.location.href);
+
+  // Give Supabase a moment to process OAuth callback
+  await new Promise(resolve => setTimeout(resolve, 1500));
+
+  let session = null;
+
+  // Try normal session first
+  const { data: sessionData } = await sb.auth.getSession();
+
+  if (sessionData?.session) {
+    session = sessionData.session;
+  }
+
+  // If no session yet, try PKCE code exchange
+  if (!session) {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+
+    console.log('OAuth Code:', code);
+
+    if (code) {
+      const { data, error } =
+        await sb.auth.exchangeCodeForSession(code);
+
+      if (error) {
+        console.error(error);
+        showError('Authentication failed: ' + error.message);
         return;
       }
 
-      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-        showError('Supabase is not configured. Contact the site owner.');
-        return;
-      }
-
-      const sb = supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-      });
-
-      // Exchange the code/token from the URL (Supabase handles this automatically)
-      const { data: { session }, error } = await sb.auth.getSession();
-
-      if (error || !session) {
-        // Try exchanging code manually (PKCE flow)
-        const params = new URLSearchParams(location.search);
-        const code = params.get('code');
-        if (code) {
-          const { data, error: codeErr } = await sb.auth.exchangeCodeForSession(code);
-          if (codeErr || !data.session) {
-            showError('Authentication failed: ' + (codeErr?.message || 'No session returned'));
-            return;
-          }
-          await finishSignIn(sb, data.session);
-        } else {
-          showError('No authentication code found. Please try signing in again.');
-        }
-        return;
-      }
-
-      await finishSignIn(sb, session);
+      session = data.session;
     }
+  }
 
-    async function finishSignIn(sb, session) {
-      document.getElementById('msg').textContent = 'Setting up your account…';
-      document.getElementById('sub').textContent = 'Creating your wallet and profile.';
+  if (!session) {
+    console.error('No session found');
+    showError('Unable to create session after Google login.');
+    return;
+  }
 
-      // Init user on server (creates account, gives signup bonus if new)
-      const ref = sessionStorage.getItem('gls_ref') || null;
-      try {
-        const r = await fetch('/api/earn/init-user', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + session.access_token,
-          },
-          body: JSON.stringify({ referred_by: ref }),
-        });
-        if (r.ok) {
-          const data = await r.json();
-          if (data.isNew) sessionStorage.removeItem('gls_ref');
-        }
-      } catch (e) {
-        console.error('[GLS auth] init-user failed:', e);
-      }
+  document.getElementById('msg').textContent =
+    'Setting up your account…';
 
-      document.getElementById('msg').textContent = 'Success! Redirecting…';
-      document.getElementById('sub').textContent = 'Taking you to the dashboard.';
+  document.getElementById('sub').textContent =
+    'Creating your wallet and profile.';
 
-      setTimeout(() => {
-        window.location.href = '/free.html';
-      }, 800);
+  try {
+    const ref = sessionStorage.getItem('gls_ref') || null;
+
+    const r = await fetch('/api/earn/init-user', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token
+      },
+      body: JSON.stringify({
+        referred_by: ref
+      })
+    });
+
+    const data = await r.json().catch(() => ({}));
+
+    console.log('Init User:', data);
+
+    if (data.isNew) {
+      sessionStorage.removeItem('gls_ref');
     }
+  } catch (e) {
+    console.error('Init user failed:', e);
+  }
 
-    function showError(msg) {
-      document.getElementById('spinner').style.display = 'none';
-      document.getElementById('msg').textContent = 'Sign-in failed';
-      document.getElementById('sub').textContent = '';
-      const box = document.getElementById('error-box');
-      box.textContent = '❌ ' + msg;
-      box.style.display = 'block';
-      document.getElementById('btn-back').style.display = 'inline-block';
-    }
+  document.getElementById('msg').textContent =
+    'Success! Redirecting…';
 
-    handleCallback();
-  </script>
-</body>
-</html>
+  document.getElementById('sub').textContent =
+    'Taking you to the dashboard.';
+
+  setTimeout(() => {
+    window.location.href = '/free.html';
+  }, 1000);
+}
+
+function showError(msg) {
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('msg').textContent = 'Sign-in failed';
+  document.getElementById('sub').textContent = '';
+
+  const box = document.getElementById('error-box');
+  box.textContent = '❌ ' + msg;
+  box.style.display = 'block';
+
+  document.getElementById('btn-back').style.display =
+    'inline-block';
+}
+
+handleCallback();
+</script>
