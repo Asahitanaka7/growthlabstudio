@@ -881,14 +881,15 @@ function verifyWebhookSignature(provider, req, params) {
   try {
     switch (provider) {
       case 'cpx': {
-        /* CPX Research: hash = MD5(trans_id + secret_hash)
-           Set CPX_WEBHOOK_SECRET to the "Hash Secret Key" from your CPX dashboard */
+        /* CPX Research: hash = MD5(trans_id + "-" + secure_hash)
+           The hyphen is required — see CPX dashboard: md5({trans_id}-yourappsecurehash)
+           Set CPX_WEBHOOK_SECRET to the "secure_hash" value from your CPX app settings */
         const secret = process.env.CPX_WEBHOOK_SECRET;
         if (!secret) return true; // secret not set → allow (set to enforce)
         const { hash, offer_id } = params; // offer_id = trans_id
         if (!hash || !offer_id) return false;
         const expected = crypto.createHash('md5')
-          .update(String(offer_id) + secret).digest('hex');
+          .update(String(offer_id) + '-' + secret).digest('hex');
         return hash === expected;
       }
       case 'torox': {
