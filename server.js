@@ -606,6 +606,409 @@ app.get('/api/backups/:id', requireAdmin, async (req, res) => {
   res.json(data);
 });
 
+/* ═══════════════════════════════════════════════
+   EARN PLATFORM — AUTH MIDDLEWARE
+═══════════════════════════════════════════════ */
+async function requireEarnAuth(req, res, next) {
+  if (!adminDb) return res.status(503).json({ error: 'Database not configured' });
+  const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
+  try {
+    const { data: { user }, error } = await adminDb.auth.getUser(token);
+    if (error || !user) return res.status(401).json({ error: 'Invalid or expired session' });
+    req.earnUser = user;
+    next();
+  } catch (e) {
+    return res.status(401).json({ error: 'Session validation failed' });
+  }
+}
+
+/* ── Public earn config (Supabase URL + anon key for frontend auth) ── */
+app.get('/api/earn/config', (req, res) => {
+  res.json({
+    supabaseUrl: process.env.SUPABASE_URL || '',
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+  });
+});
+
+/* ── Init user after Google login (called from auth.html) ── */
+app.post('/api/earn/init-user', requireEarnAuth, async (req, res) => {
+  const user = req.earnUser;
+  const now  = new Date().toISOString();
+
+  const { data: existing } = await adminDb
+    .from('earn_users').select('*').eq('id', user.id).maybeSingle();
+
+  if (existing) {
+    await adminDb.from('earn_users').update({ last_login: now }).eq('id', user.id);
+    const { count: refCount } = await adminDb.from('referrals')
+      .select('*', { count: 'exact', head: true }).eq('referrer_id', user.id);
+    return res.json({ user: { ...existing, referral_count: refCount || 0 }, isNew: false });
+  }
+
+  /* ── Brand-new user ── */
+  const referralCode   = 'GLS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const referredByCode = req.body.referred_by || null;
+
+  const newUser = {
+    id:                   user.id,
+    email:                user.email,
+    name:                 user.user_metadata?.full_name || user.email.split('@')[0],
+    avatar_url:           user.user_metadata?.avatar_url || null,
+    coins:                30,
+    lifetime_earned:      30,
+    referral_code:        referralCode,
+    referred_by:          referredByCode,
+    signup_bonus_claimed: true,   /* ← prevents duplicate bonus */
+    created_at:           now,
+    last_login:           now,
+  };
+
+  const { data: created, error: insertErr } = await adminDb
+    .from('earn_users').insert(newUser).select().single();
+  if (insertErr) {
+    console.error('[earn/init-user]', insertErr.message);
+    return res.status(500).json({ error: insertErr.message });
+  }
+
+  /* ── Log signup bonus transaction ── */
+  await adminDb.from('wallet_transactions').insert({
+    user_id:  user.id,
+    amount:   30,
+    source:   'signup_bonus',
+    provider: 'system',
+    status:   'completed',
+    created_at: now,
+  });
+
+  /* ── Handle referral ── */
+  if (referredByCode) {
+    const { data: referrer } = await adminDb.from('earn_users')
+      .select('id, coins, lifetime_earned').eq('referral_code', referredByCode).maybeSingle();
+    if (referrer) {
+      await adminDb.from('earn_users').update({
+        coins:           (referrer.coins || 0) + 200,
+        lifetime_earned: (referrer.lifetime_earned || 0) + 200,
+      }).eq('id', referrer.id);
+
+      await adminDb.from('wallet_transactions').insert({
+        user_id:  referrer.id,
+        amount:   200,
+        source:   'referral_bonus',
+        provider: 'system',
+        status:   'completed',
+        created_at: now,
+      });
+
+      await adminDb.from('referrals').insert({
+        referrer_id: referrer.id,
+        referred_id: user.id,
+        bonus:       200,
+        created_at:  now,
+      });
+    }
+  }
+
+  res.json({ user: { ...created, referral_count: 0 }, isNew: true });
+});
+
+/* ── Get current earn user ── */
+app.get('/api/earn/me', requireEarnAuth, async (req, res) => {
+  const { data, error } = await adminDb.from('earn_users')
+    .select('*').eq('id', req.earnUser.id).maybeSingle();
+  if (error || !data) return res.status(404).json({ error: 'User not found' });
+  const { count: refCount } = await adminDb.from('referrals')
+    .select('*', { count: 'exact', head: true }).eq('referrer_id', data.id);
+  res.json({ ...data, referral_count: refCount || 0 });
+});
+
+/* ── Wallet transactions ── */
+app.get('/api/earn/wallet', requireEarnAuth, async (req, res) => {
+  const { data, error } = await adminDb.from('wallet_transactions')
+    .select('*').eq('user_id', req.earnUser.id)
+    .order('created_at', { ascending: false }).limit(50);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+/* ── Referrals list ── */
+app.get('/api/earn/referrals', requireEarnAuth, async (req, res) => {
+  const { data, error } = await adminDb.from('referrals')
+    .select('id, bonus, created_at, referred_id')
+    .eq('referrer_id', req.earnUser.id)
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+/* ── Redeem coins → create coin order ── */
+app.post('/api/earn/redeem', requireEarnAuth, async (req, res) => {
+  const { service, quantity, coins_spent, instagram_username } = req.body;
+  const username = instagram_username || req.body.username;
+  if (!service || !coins_spent || !username)
+    return res.status(400).json({ error: 'service, coins_spent and instagram_username are required' });
+  if (coins_spent < 1) return res.status(400).json({ error: 'Invalid coins amount' });
+
+  const { data: user, error: ue } = await adminDb.from('earn_users')
+    .select('coins').eq('id', req.earnUser.id).single();
+  if (ue || !user) return res.status(404).json({ error: 'User not found' });
+  if ((user.coins || 0) < coins_spent)
+    return res.status(400).json({ error: 'Insufficient coins' });
+
+  const now = new Date().toISOString();
+  const orderId = 'COIN-' + Math.floor(100000 + Math.random() * 900000);
+  const { data: order, error: oe } = await adminDb.from('coin_orders').insert({
+    order_id:          orderId,
+    user_id:           req.earnUser.id,
+    service,
+    quantity:          quantity || 0,
+    coins_spent,
+    instagram_username: username,
+    status:            'Pending',
+    created_at:        now,
+  }).select().single();
+  if (oe) { console.error('[earn/redeem]', oe.message); return res.status(500).json({ error: oe.message }); }
+
+  await adminDb.from('earn_users')
+    .update({ coins: (user.coins || 0) - coins_spent }).eq('id', req.earnUser.id);
+  await adminDb.from('wallet_transactions').insert({
+    user_id:  req.earnUser.id,
+    amount:   -coins_spent,
+    source:   'redeem_' + service.replace(/\s+/g, '_').toLowerCase(),
+    provider: 'system',
+    status:   'completed',
+    created_at: now,
+  });
+
+  res.json({ order, orderId });
+});
+
+/* ── Promo code redemption ── */
+app.post('/api/earn/promo', requireEarnAuth, async (req, res) => {
+  const code = (req.body.code || '').toUpperCase().trim();
+  if (!code) return res.status(400).json({ error: 'Code is required' });
+
+  const { data: promo } = await adminDb.from('promo_codes')
+    .select('*').eq('code', code).eq('active', true).maybeSingle();
+  if (!promo) return res.status(404).json({ error: 'Invalid or expired promo code' });
+
+  if (promo.expiry_date && new Date(promo.expiry_date) < new Date())
+    return res.status(400).json({ error: 'This promo code has expired' });
+
+  const { data: used } = await adminDb.from('promo_redemptions')
+    .select('id').eq('user_id', req.earnUser.id).eq('code', code).maybeSingle();
+  if (used) return res.status(400).json({ error: 'You have already used this code' });
+
+  const { data: user } = await adminDb.from('earn_users')
+    .select('coins, lifetime_earned').eq('id', req.earnUser.id).single();
+
+  const now = new Date().toISOString();
+  await adminDb.from('earn_users').update({
+    coins:           (user.coins || 0) + (promo.reward || 0),
+    lifetime_earned: (user.lifetime_earned || 0) + (promo.reward || 0),
+  }).eq('id', req.earnUser.id);
+
+  await adminDb.from('promo_redemptions').insert({
+    user_id: req.earnUser.id, code, reward: promo.reward, created_at: now,
+  });
+  await adminDb.from('wallet_transactions').insert({
+    user_id:  req.earnUser.id,
+    amount:   promo.reward,
+    source:   'promo_' + code,
+    provider: 'promo',
+    status:   'completed',
+    created_at: now,
+  });
+
+  res.json({ reward: promo.reward, message: `+${promo.reward} coins added to your wallet!` });
+});
+
+/* ── Activity feed ── */
+app.get('/api/earn/activity', requireEarnAuth, async (req, res) => {
+  const { data, error } = await adminDb.from('wallet_transactions')
+    .select('*').eq('user_id', req.earnUser.id)
+    .order('created_at', { ascending: false }).limit(25);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+/* ── Coin orders list for user ── */
+app.get('/api/earn/orders', requireEarnAuth, async (req, res) => {
+  const { data, error } = await adminDb.from('coin_orders')
+    .select('*').eq('user_id', req.earnUser.id)
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+/* ── Offerwall webhook (provider → server → coins) ── */
+const crypto = require('crypto');
+
+/* Per-provider signature verification */
+function verifyWebhookSignature(provider, req) {
+  /* Each provider has its own verification method.
+     Set the corresponding env var on Render for each you activate. */
+  try {
+    switch (provider) {
+      case 'cpx': {
+        /* CPX Research: hash = md5(user_id + offer_id + secret) */
+        const secret = process.env.CPX_WEBHOOK_SECRET;
+        if (!secret) return true; // not configured yet → allow (set secret to enforce)
+        const { hash, user_id, offer_id } = req.body;
+        if (!hash) return false;
+        const expected = crypto.createHash('md5')
+          .update(String(user_id) + String(offer_id) + secret).digest('hex');
+        return hash === expected;
+      }
+      case 'torox': {
+        /* Torox: secret key passed as query param ?secret= */
+        const secret = process.env.TOROX_WEBHOOK_SECRET;
+        if (!secret) return true;
+        return req.query.secret === secret;
+      }
+      case 'adgate': {
+        /* AdGate: HMAC-SHA1 of full query string with secret */
+        const secret = process.env.ADGATE_WEBHOOK_SECRET;
+        if (!secret) return true;
+        const sig = req.query.signature || req.body.signature;
+        if (!sig) return false;
+        const payload = JSON.stringify(req.body);
+        const expected = crypto.createHmac('sha1', secret).update(payload).digest('hex');
+        return sig === expected;
+      }
+      case 'lootably': {
+        /* Lootably: apiKey passed in header or query */
+        const secret = process.env.LOOTABLY_WEBHOOK_SECRET;
+        if (!secret) return true;
+        const key = req.headers['x-lootably-secret'] || req.query.apiKey;
+        return key === secret;
+      }
+      default:
+        return true; // unknown providers pass through (add case above when you onboard)
+    }
+  } catch (e) {
+    console.error('[webhook/verify] error:', e.message);
+    return false;
+  }
+}
+
+app.post('/api/earn/webhook/:provider', async (req, res) => {
+  if (!adminDb) return res.status(503).json({ error: 'DB not configured' });
+  const { provider } = req.params;
+
+  /* ── Signature verification ── */
+  if (!verifyWebhookSignature(provider, req)) {
+    console.warn(`[webhook/${provider}] SIGNATURE MISMATCH — rejected`);
+    return res.status(403).json({ error: 'Invalid signature' });
+  }
+
+  const user_id  = req.body.user_id  || req.query.user_id;
+  const amount   = req.body.amount   || req.query.amount;
+  const offer_id = req.body.offer_id || req.query.offer_id || null;
+
+  if (!user_id || !amount || Number(amount) <= 0)
+    return res.status(400).json({ error: 'Invalid webhook data' });
+
+  /* ── Idempotency — reject duplicate offer completions ── */
+  if (offer_id) {
+    const { data: dup } = await adminDb.from('wallet_transactions')
+      .select('id').eq('provider_offer_id', String(offer_id)).eq('provider', provider).maybeSingle();
+    if (dup) {
+      console.log(`[webhook/${provider}] duplicate offer_id ${offer_id} — skipped`);
+      return res.json({ success: true, duplicate: true });
+    }
+  }
+
+  const coins = Math.round(Number(amount));
+  const now   = new Date().toISOString();
+
+  const { data: user } = await adminDb.from('earn_users')
+    .select('coins, lifetime_earned').eq('id', user_id).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  await adminDb.from('earn_users').update({
+    coins:           (user.coins || 0) + coins,
+    lifetime_earned: (user.lifetime_earned || 0) + coins,
+  }).eq('id', user_id);
+
+  await adminDb.from('wallet_transactions').insert({
+    user_id,
+    amount:           coins,
+    source:           'offerwall_' + provider,
+    provider,
+    provider_offer_id: offer_id ? String(offer_id) : null,
+    status:           'completed',
+    created_at:       now,
+  });
+
+  console.log(`[webhook/${provider}] ✓ +${coins} coins → user ${user_id} (offer ${offer_id})`);
+  res.json({ success: true });
+});
+
+/* ── Admin: promo code management ── */
+app.get('/api/earn/promo-codes', requireAdmin, async (req, res) => {
+  const { data, error } = await adminDb.from('promo_codes').select('*')
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+app.post('/api/earn/promo-codes', requireAdmin, async (req, res) => {
+  const row = {
+    code: (req.body.code || '').toUpperCase(),
+    reward: Number(req.body.reward) || 50,
+    active: req.body.active !== false,
+    expiry_date: req.body.expiry_date || null,
+  };
+  if (!row.code) return res.status(400).json({ error: 'Code is required' });
+  const { data, error } = await adminDb.from('promo_codes').insert(row).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.patch('/api/earn/promo-codes/:code', requireAdmin, async (req, res) => {
+  const update = {};
+  if (req.body.active      !== undefined) update.active      = req.body.active;
+  if (req.body.reward      !== undefined) update.reward      = Number(req.body.reward);
+  if (req.body.expiry_date !== undefined) update.expiry_date = req.body.expiry_date;
+  const { data, error } = await adminDb.from('promo_codes').update(update)
+    .eq('code', req.params.code.toUpperCase()).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/earn/promo-codes/:code', requireAdmin, async (req, res) => {
+  const { error } = await adminDb.from('promo_codes').delete()
+    .eq('code', req.params.code.toUpperCase());
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true });
+});
+
+/* ── Admin: earn users list ── */
+app.get('/api/earn/users', requireAdmin, async (req, res) => {
+  const { data, error } = await adminDb.from('earn_users').select('*')
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+/* ── Admin: coin orders list ── */
+app.get('/api/earn/coin-orders', requireAdmin, async (req, res) => {
+  const { data, error } = await adminDb.from('coin_orders').select('*')
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+app.patch('/api/earn/coin-orders/:id', requireAdmin, async (req, res) => {
+  const update = {};
+  if (req.body.status !== undefined) update.status = req.body.status;
+  const { data, error } = await adminDb.from('coin_orders').update(update)
+    .eq('order_id', req.params.id).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
 /* ── Static files AFTER all API routes ── */
 app.use(express.static(path.join(__dirname, 'public')));
 
