@@ -757,17 +757,19 @@ async function loadTestimonialsFromBackend() {
   try {
     const rows = await apiFetch('GET', '/api/testimonials');
     const list = rows.map(parseTestimonial);
-    setData(TESTI_KEY, list);
-    return list;
+    if (list.length) setData(TESTI_KEY, list);
+    return list.length ? list : getTestimonials();
   } catch (e) { console.warn('[GLS] loadTestimonialsFromBackend failed:', e); return getTestimonials(); }
 }
 
 function getTestimonials() {
-  return getData(TESTI_KEY, [
+  const cached = getData(TESTI_KEY, null);
+  if (cached && cached.length) return cached;
+  return [
     { id: 't1', name: 'Priya Sharma',  handle: '@priya.creates',     text: 'Ordered 500 followers for Rs.250 and got them in under an hour!', stars: 5 },
     { id: 't2', name: 'Rahul Mehta',   handle: '@rahulm_official',   text: '200 followers for Rs.100 is insane value. Will order again.',      stars: 5 },
     { id: 't3', name: 'Ananya Singh',  handle: '@ananyabeauty',      text: 'WhatsApp support is incredibly responsive. 10/10!',                stars: 5 },
-  ]);
+  ];
 }
 
 function renderTestimonialsAdmin() {
@@ -816,24 +818,26 @@ async function loadFAQFromBackend() {
   try {
     const rows = await apiFetch('GET', '/api/faq');
     const list = rows.map(r => ({ id: String(r.id), q: r.question || '', a: r.answer || '' }));
-    setData(FAQ_KEY, list);
-    return list;
+    if (list.length) setData(FAQ_KEY, list);
+    return list.length ? list : getAdminFAQ();
   } catch (e) { console.warn('[GLS] loadFAQFromBackend failed:', e); return getAdminFAQ(); }
 }
 
 function getAdminFAQ() {
-  return getData(FAQ_KEY, [
+  const cached = getData(FAQ_KEY, null);
+  if (cached && cached.length) return cached;
+  return [
     { id: 'faq1', q: 'How long does delivery take?',          a: 'Orders typically start within 5–30 minutes after payment is confirmed. Full delivery can take up to 24 hours.' },
     { id: 'faq2', q: 'Why must my account be public?',        a: 'Your Instagram account must be Public so followers can follow you. Private accounts cannot receive delivery.' },
     { id: 'faq3', q: 'Do you need my Instagram password?',    a: 'Absolutely NOT. We only need your public username. Never share your password with anyone.' },
     { id: 'faq4', q: 'What if followers drop after delivery?', a: 'We offer a refill guarantee. Contact us on WhatsApp with your Order ID within 30 days.' },
     { id: 'faq5', q: 'How do I track my order?',              a: 'Visit the Track Order page and enter your Order ID (e.g., GLS-231866) to see live status.' },
-  ]);
+  ];
 }
 
 function renderFAQAdmin() {
   const list = document.getElementById('faq-list'); if (!list) return;
-  const faqs = getData(FAQ_KEY, []);
+  const faqs = getAdminFAQ();
   if (!faqs.length) { list.innerHTML = '<div class="empty-state glass-card" style="padding:2rem;border-radius:1rem"><div>No FAQ items.</div></div>'; return; }
   list.innerHTML = faqs.map((f, i) => `
   <div class="glass-card" style="padding:1.25rem;border-radius:1rem;margin-bottom:.75rem">
