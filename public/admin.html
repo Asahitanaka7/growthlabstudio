@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TCFSP3MC');</script>
+<!-- End Google Tag Manager -->
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — GrowthLab Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin-extra.css" />
+  <link rel="stylesheet" href="css/premium.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/cursor.css" />
+  <style>
+    :root {
+      --admin-sidebar-w: 240px;
+      --admin-bg: #05050e;
+      --admin-surface: rgba(255,255,255,0.035);
+      --admin-border: rgba(255,255,255,0.07);
+      --admin-purple: #7c3aed;
+      --admin-text: #f0f0f8;
+      --admin-muted: rgba(240,240,248,0.55);
+      --admin-muted2: rgba(240,240,248,0.3);
+    }
+
+    /* ── Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body.admin-body {
+      background: var(--admin-bg);
+      color: var(--admin-text);
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.admin-body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 900px 600px at 10% 0%, rgba(124,58,237,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 600px 400px at 90% 80%, rgba(37,99,235,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══ LOGIN ═══ */
+    .admin-login {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1.5rem;
+      background: var(--admin-bg);
+    }
+    .admin-login::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 800px 600px at 30% 20%, rgba(124,58,237,0.15) 0%, transparent 65%),
+        radial-gradient(ellipse 500px 400px at 75% 80%, rgba(37,99,235,0.10) 0%, transparent 65%);
+    }
+    .admin-login-box {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.5rem;
+      padding: 2.5rem;
+      backdrop-filter: blur(24px);
+      box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(124,58,237,0.1) inset;
+    }
+    .admin-login-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.5rem;
+      box-shadow: 0 12px 40px rgba(124,58,237,0.4);
+    }
+    .admin-login-icon svg {
+      width: 24px; height: 24px;
+      fill: none; stroke: #fff; stroke-width: 2;
+    }
+    .admin-login-title {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: .25rem;
+    }
+    .admin-login-sub {
+      text-align: center;
+      font-size: .85rem;
+      color: var(--admin-muted2);
+      margin-bottom: 1.75rem;
+    }
+    .admin-login-err {
+      display: none;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #f87171;
+      padding: .75rem 1rem;
+      border-radius: .75rem;
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .admin-login-err.show { display: flex; }
+
+    /* ═══ APP SHELL ═══ */
+    .admin-app {
+      display: none;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+    .admin-app.show { display: flex; }
+
+    /* ═══ SIDEBAR ═══ */
+    .admin-sidebar {
+      width: var(--admin-sidebar-w);
+      min-height: 100vh;
+      background: rgba(255,255,255,0.025);
+      border-right: 1px solid var(--admin-border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      z-index: 200;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: transform .25s ease;
+      backdrop-filter: blur(20px);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+    .admin-sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: 1.25rem 1rem;
+      border-bottom: 1px solid var(--admin-border);
+      margin-bottom: .5rem;
+      flex-shrink: 0;
+    }
+    .admin-sidebar-logo-text {
+      font-weight: 800;
+      font-size: .9rem;
+      background: linear-gradient(90deg, #a78bfa, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      white-space: nowrap;
+    }
+    .admin-sidebar-section {
+      font-size: .65rem;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      color: rgba(240,240,248,0.22);
+      padding: .625rem 1rem .2rem;
+      margin-top: .375rem;
+    }
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+      padding: .6rem 1rem;
+      cursor: pointer;
+      border-radius: .625rem;
+      margin: 0 .5rem;
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--admin-muted);
+      transition: all .15s ease;
+      user-select: none;
+    }
+    .admin-nav-item svg {
+      width: 15px; height: 15px;
+      fill: none; stroke: currentColor; stroke-width: 2;
+      flex-shrink: 0;
+      opacity: .7;
+    }
+    .admin-nav-item:hover {
+      background: rgba(255,255,255,0.06);
+      color: var(--admin-text);
+    }
+    .admin-nav-item:hover svg { opacity: 1; }
+    .admin-nav-item.active {
+      background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(79,70,229,0.15));
+      color: #c4b5fd;
+      border: 1px solid rgba(124,58,237,0.25);
+    }
+    .admin-nav-item.active svg { opacity: 1; stroke: #c4b5fd; }
+    .admin-nav-logout { color: rgba(248,113,113,0.7); margin-top: auto; }
+    .admin-nav-logout:hover { background: rgba(239,68,68,0.1); color: #f87171; }
+    .admin-nav-divider {
+      height: 1px;
+      background: var(--admin-border);
+      margin: .75rem .75rem;
+    }
+
+    /* ═══ MAIN ═══ */
+    .admin-main {
+      margin-left: var(--admin-sidebar-w);
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Mobile topbar */
+    .admin-mobile-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--admin-border);
+      background: rgba(5,5,14,0.8);
+      backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .admin-hamburger {
+      background: transparent;
+      border: 1px solid var(--admin-border);
+      border-radius: .5rem;
+      padding: .375rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--admin-text);
+    }
+    .admin-hamburger svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+    /* ═══ PANELS ═══ */
+    .admin-panel {
+      display: none;
+      padding: 2rem;
+      flex-direction: column;
+      gap: 0;
+      min-height: 100vh;
+      animation: fadeIn .2s ease;
+    }
+    .admin-panel.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .admin-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+    .admin-topbar-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+    }
+    .admin-topbar-sub {
+      font-size: .83rem;
+      color: var(--admin-muted2);
+      margin-top: .2rem;
+    }
+
+    /* ═══ ROLE BADGE ═══ */
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .3rem .75rem;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 99px;
+      font-size: .72rem;
+      font-weight: 700;
+      color: #c4b5fd;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .role-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      flex-shrink: 0;
+    }
+
+    /* ═══ STATS GRID ═══ */
+    .admin-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .admin-stat {
+      padding: 1.25rem;
+      border-radius: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .admin-stat::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.025) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .admin-stat-icon {
+      width: 36px; height: 36px;
+      border-radius: .625rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: .875rem;
+    }
+    .admin-stat-icon svg {
+      width: 16px; height: 16px;
+      fill: none; stroke: #fff; stroke-width: 2;
+    }
+    .admin-stat-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: .375rem;
+    }
+    .admin-stat-label {
+      font-size: .75rem;
+      color: var(--admin-muted);
+      font-weight: 500;
+    }
+
+    /* ═══ SEARCH ROW ═══ */
+    .admin-search-row {
+      display: flex;
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .admin-search {
+      flex: 1;
+      min-width: 200px;
+    }
+    .admin-filter-select {
+      min-width: 160px;
+    }
+
+    /* ═══ ORDERS TABLE ═══ */
+    .orders-table-wrap {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--admin-border);
+      border-radius: 1rem;
+      overflow-x: auto;
+    }
+    .orders-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+    .orders-table thead tr {
+      border-bottom: 1px solid var(--admin-border);
+    }
+    .orders-table th {
+      padding: .875rem 1rem;
+      text-align: left;
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--admin-muted2);
+      white-space: nowrap;
+    }
+    .orders-table td {
+      padding: .875rem 1rem;
+      color: var(--admin-muted);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    .orders-table tbody tr:last-child td { border-bottom: none; }
+    .orders-table tbody tr:hover { background: rgba(255,255,255,0.025); }
+    .order-id-cell {
+      font-family: 'Courier New', monospace;
+      font-size: .75rem;
+      color: #a855f7;
+      font-weight: 600;
+    }
+    .btn-view-order {
+      padding: .35rem .75rem;
+      border-radius: .5rem;
+      font-size: .72rem;
+      font-weight: 700;
+      border: 1px solid rgba(124,58,237,0.35);
+      color: #a855f7;
+      background: rgba(124,58,237,0.1);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s ease;
+      white-space: nowrap;
+    }
+    .btn-view-order:hover { background: rgba(124,58,237,0.2); }
+
+    /* ═══ STATUS BADGES ═══ */
+    .status-badge {
+      display: inline-block;
+      padding: .3rem .7rem;
+      border-radius: 99px;
+      font-size: .72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-pending    { background: rgba(250,204,21,0.12); color: #facc15; border: 1px solid rgba(250,204,21,0.25); }
+    .status-verified   { background: rgba(34,211,238,0.12); color: #22d3ee; border: 1px solid rgba(34,211,238,0.25); }
+    .status-processing { background: rgba(168,85,247,0.12); color: #c084fc; border: 1px solid rgba(168,85,247,0.25); }
+    .status-completed  { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.25); }
+    .status-rejected   { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
+
+    /* ═══ MODAL ═══ */
+    .admin-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-y: auto;
+    }
+    .admin-modal-overlay.open { display: flex; }
+    .admin-modal {
+      background: rgba(10,10,22,0.95);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.25rem;
+      padding: 2rem;
+      width: 100%;
+      max-width: 680px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+      position: relative;
+    }
+    .admin-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--admin-border);
+    }
+    .admin-modal-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .btn-modal-close {
+      width: 32px; height: 32px;
+      border-radius: .5rem;
+      border: 1px solid var(--admin-border);
+      background: rgba(255,255,255,0.05);
+      color: var(--admin-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .15s;
+    }
+    .btn-modal-close:hover { background: rgba(239,68,68,0.1); color: #f87171; border-color: rgba(239,68,68,0.3); }
+    .admin-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+    }
+    .admin-detail-cell {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--admin-border);
+      border-radius: .75rem;
+      padding: .875rem 1rem;
+    }
+    .admin-detail-lbl {
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--admin-muted2);
+      margin-bottom: .3rem;
+    }
+    .admin-detail-val {
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--admin-text);
+      word-break: break-word;
+    }
+    .admin-screenshots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+    }
+    .admin-screenshot-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--admin-border);
+      border-radius: .75rem;
+      padding: 1rem;
+    }
+    .admin-screenshot-label {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--admin-muted2);
+      margin-bottom: .625rem;
+    }
+    .admin-screenshot-empty {
+      padding: 1.5rem;
+      text-align: center;
+      font-size: .78rem;
+      color: var(--admin-muted2);
+      border: 1px dashed rgba(255,255,255,0.1);
+      border-radius: .5rem;
+    }
+    .admin-status-row {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .btn-status {
+      padding: .5rem 1rem;
+      border-radius: .625rem;
+      font-size: .78rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s ease;
+      background: rgba(255,255,255,0.04);
+      color: var(--admin-muted);
+    }
+    .btn-status.pending    { border-color: rgba(250,204,21,0.3);  color: #facc15; }
+    .btn-status.verified   { border-color: rgba(34,211,238,0.3);  color: #22d3ee; }
+    .btn-status.processing { border-color: rgba(168,85,247,0.3);  color: #c084fc; }
+    .btn-status.completed  { border-color: rgba(74,222,128,0.3);  color: #4ade80; }
+    .btn-status.rejected   { border-color: rgba(248,113,113,0.3); color: #f87171; }
+    .btn-status.active-status {
+      background: rgba(124,58,237,0.2);
+      border-color: rgba(124,58,237,0.5);
+      color: #c4b5fd;
+    }
+    .admin-notes-area {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--admin-border);
+      border-radius: .75rem;
+      color: var(--admin-text);
+      font-family: inherit;
+      font-size: .85rem;
+      padding: .75rem 1rem;
+      resize: vertical;
+      min-height: 80px;
+      margin-bottom: .75rem;
+      transition: border-color .2s;
+    }
+    .admin-notes-area:focus { outline: none; border-color: rgba(124,58,237,0.5); }
+    .admin-notes-history { max-height: 200px; overflow-y: auto; }
+    .admin-note-item {
+      padding: .625rem .875rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--admin-border);
+      border-radius: .625rem;
+      font-size: .82rem;
+      color: var(--admin-muted);
+      margin-bottom: .5rem;
+    }
+    .btn-admin-delete {
+      width: 100%;
+      padding: .75rem;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: .875rem;
+      color: #f87171;
+      font-weight: 700;
+      font-size: .875rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s ease;
+    }
+    .btn-admin-delete:hover { background: rgba(239,68,68,0.18); }
+
+    /* ═══ FORM COMPONENTS ═══ */
+    .form-group { margin-bottom: 1rem; }
+    .form-label {
+      display: block;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--admin-muted2);
+      margin-bottom: .5rem;
+    }
+    .input-base {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--admin-border);
+      border-radius: .75rem;
+      color: var(--admin-text);
+      font-family: inherit;
+      font-size: .875rem;
+      padding: .75rem 1rem;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-base:focus {
+      outline: none;
+      border-color: rgba(124,58,237,0.5);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.08);
+    }
+    .input-base::placeholder { color: rgba(240,240,248,0.2); }
+    .textarea-base {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--admin-border);
+      border-radius: .75rem;
+      color: var(--admin-text);
+      font-family: inherit;
+      font-size: .875rem;
+      padding: .75rem 1rem;
+      resize: vertical;
+      transition: border-color .2s;
+    }
+    .textarea-base:focus { outline: none; border-color: rgba(124,58,237,0.5); }
+
+    /* ═══ GLASS CARD ═══ */
+    .glass-card {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid var(--admin-border);
+      backdrop-filter: blur(16px);
+    }
+
+    /* ═══ BUTTONS ═══ */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5, #2563eb);
+      border: none;
+      border-radius: .875rem;
+      color: #fff;
+      font-family: inherit;
+      font-size: .9rem;
+      font-weight: 700;
+      padding: .875rem 1.75rem;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.3);
+      text-decoration: none;
+    }
+    .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-wa {
+      background: rgba(37,211,102,0.12);
+      border: 1px solid rgba(37,211,102,0.3);
+      color: #25d366;
+      font-family: inherit;
+      font-weight: 700;
+      transition: all .15s;
+    }
+    .btn-wa:hover { background: rgba(37,211,102,0.2); }
+
+    /* ═══ UPLOAD ZONE ═══ */
+    .upload-zone {
+      border: 2px dashed rgba(124,58,237,0.3);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s ease;
+      background: rgba(124,58,237,0.04);
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: rgba(124,58,237,0.6);
+      background: rgba(124,58,237,0.08);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .upload-zone-icon {
+      width: 36px; height: 36px;
+      margin: 0 auto .75rem;
+      color: rgba(124,58,237,0.6);
+    }
+    .upload-zone-icon svg {
+      width: 36px; height: 36px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+    .upload-zone-title { font-weight: 600; color: #fff; font-size: .9rem; margin-bottom: .25rem; }
+    .upload-zone-hint  { font-size: .75rem; color: var(--admin-muted2); }
+
+    /* ═══ EMPTY STATE ═══ */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .75rem;
+      padding: 3rem 2rem;
+      color: var(--admin-muted2);
+      font-size: .875rem;
+      text-align: center;
+    }
+    .empty-state svg {
+      width: 32px; height: 32px;
+      fill: none; stroke: currentColor; stroke-width: 1.5;
+      opacity: .4;
+    }
+
+    /* ═══ QUICK ANN BUTTONS ═══ */
+    .quick-ann-btn {
+      padding: .5rem 1rem;
+      border-radius: .625rem;
+      font-size: .78rem;
+      font-weight: 700;
+      border: 1px solid var(--admin-border);
+      background: rgba(255,255,255,0.04);
+      color: var(--admin-muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s ease;
+    }
+    .quick-ann-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--admin-text);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    /* ═══ LOGS ═══ */
+    .admin-log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .75rem 1.25rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: .82rem;
+    }
+    .admin-log-item:last-child { border-bottom: none; }
+    .admin-log-action { color: var(--admin-muted); flex: 1; }
+    .admin-log-time { font-size: .72rem; color: var(--admin-muted2); margin-left: 1rem; white-space: nowrap; }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (max-width: 768px) {
+      .admin-sidebar {
+        transform: translateX(-100%);
+      }
+      .admin-sidebar.open { transform: translateX(0); }
+      .admin-main { margin-left: 0; }
+      .admin-mobile-topbar { display: flex; }
+      .admin-panel { padding: 1.25rem; }
+      .admin-stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .admin-detail-grid { grid-template-columns: 1fr; }
+      .admin-screenshots { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+  <!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TCFSP3MC"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<!-- ══ LOGIN ══ -->
+<div id="admin-login" class="admin-login">
+  <div class="admin-login-box">
+    <div class="admin-login-icon">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h2 class="admin-login-title">Admin Access</h2>
+    <p class="admin-login-sub">GrowthLab Studio Control Panel</p>
+    <div class="admin-login-err" id="admin-login-err">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      Incorrect password. Please try again.
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="admin-pass-input">Admin Password</label>
+      <input type="password" id="admin-pass-input" class="input-base" placeholder="Enter admin password..." />
+    </div>
+    <button class="btn-primary" id="btn-admin-login" style="width:100%;justify-content:center;border-radius:1rem;padding:1rem">
+      Access Dashboard
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+    <div style="margin-top:1.5rem;font-size:.75rem;color:rgba(240,240,248,0.18);text-align:center;line-height:1.6">
+      Unauthorized access is prohibited.<br>This system is monitored.
+    </div>
+    <a href="index.html" style="display:block;margin-top:.875rem;font-size:.8rem;color:rgba(240,240,248,0.3);text-align:center;transition:color .2s;text-decoration:none"
+      onmouseover="this.style.color='rgba(240,240,248,.65)'" onmouseout="this.style.color='rgba(240,240,248,.3)'">
+      &larr; Back to Website
+    </a>
+  </div>
+</div>
+
+<!-- ══ ADMIN APP ══ -->
+<div class="admin-app" id="admin-app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="admin-sidebar" id="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div style="background:linear-gradient(135deg,#7c3aed,#4f46e5);width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(124,58,237,0.4)">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <span class="admin-sidebar-logo-text">GrowthLab Admin</span>
+    </div>
+
+    <div class="admin-sidebar-section">Main</div>
+    <div class="admin-nav-item active" data-panel="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard
+    </div>
+    <div class="admin-nav-item" data-panel="orders">
+      <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Orders
+    </div>
+    <div class="admin-nav-item" data-panel="analytics">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Analytics
+    </div>
+
+    <div class="admin-sidebar-section">Content</div>
+    <div class="admin-nav-item" data-panel="offers">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Offer Manager
+    </div>
+    <div class="admin-nav-item" data-panel="announcements">
+      <svg viewBox="0 0 24 24"><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/></svg>Announcements
+    </div>
+    <div class="admin-nav-item" data-panel="testimonials">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Testimonials
+    </div>
+    <div class="admin-nav-item" data-panel="faq">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>FAQ Manager
+    </div>
+    <div class="admin-nav-item" data-panel="polls">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Polls
+    </div>
+    <div class="admin-nav-item" data-panel="notifications">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Notifications
+    </div>
+    <div class="admin-nav-item" data-panel="content">
+      <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Content Editor
+    </div>
+
+    <div class="admin-sidebar-section">Business</div>
+    <div class="admin-nav-item" data-panel="services">
+      <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Services
+    </div>
+    <div class="admin-nav-item" data-panel="stats">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>Live Stats
+    </div>
+    <div class="admin-nav-item" data-panel="customers">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers
+    </div>
+    <div class="admin-nav-item" data-panel="follower-pricing">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Price of Followers
+    </div>
+    <div class="admin-nav-item" data-panel="payment">
+      <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Payment Settings
+    </div>
+    <div class="admin-nav-item" data-panel="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings
+    </div>
+    <div class="admin-nav-item" data-panel="logs">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Activity Logs
+    </div>
+    <div class="admin-nav-item" data-panel="backup">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>Backup
+    </div>
+    <div class="admin-nav-item" data-panel="earn-diag">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Offerwall Diag
+    </div>
+
+    <div class="admin-nav-divider"></div>
+    <a href="index.html" class="admin-nav-item" style="text-decoration:none">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>View Website
+    </a>
+    <div class="admin-nav-item admin-nav-logout" id="btn-admin-logout" style="margin-bottom:.75rem">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout
+    </div>
+  </aside>
+
+  <!-- ── Main Content ── -->
+  <main class="admin-main" id="admin-main">
+
+    <div class="admin-mobile-topbar">
+      <button id="btn-sidebar-toggle" class="admin-hamburger">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span style="font-weight:800;color:#fff;font-size:.9rem">GrowthLab Admin</span>
+      <div id="admin-role-badge" class="role-badge">Owner</div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="admin-panel active" id="panel-dashboard">
+      <div class="admin-topbar">
+        <div>
+          <div class="admin-topbar-title">Dashboard</div>
+          <div class="admin-topbar-sub">Welcome back — here's your business overview.</div>
+        </div>
+        <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+          <div id="admin-role-badge-top" class="role-badge">Owner</div>
+          <a href="https://wa.me/919311723941" target="_blank" rel="noopener" class="btn-primary btn-wa" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem;display:flex;align-items:center;gap:.5rem;text-decoration:none;box-shadow:none">
+            <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></div>
+          <div class="admin-stat-num" id="dash-total">0</div>
+          <div class="admin-stat-label">Total Orders</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#d97706,#b45309)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="admin-stat-num" style="color:#facc15" id="dash-pending">0</div>
+          <div class="admin-stat-label">Pending</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#059669,#047857)"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="admin-stat-num" style="color:#4ade80" id="dash-completed">0</div>
+          <div class="admin-stat-label">Completed</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#0891b2,#0e7490)"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="admin-stat-num" style="color:#22d3ee" id="dash-revenue">Rs. 0</div>
+          <div class="admin-stat-label">Total Revenue</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#a855f7,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="admin-stat-num" style="color:#c084fc" id="dash-processing">0</div>
+          <div class="admin-stat-label">Processing</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+          <div class="admin-stat-num" style="color:#f87171" id="dash-rejected">0</div>
+          <div class="admin-stat-label">Rejected</div>
+        </div>
+        <div class="admin-stat glass-card">
+          <div class="admin-stat-icon" style="background:linear-gradient(135deg,#0891b2,#0e7490)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="admin-stat-num" style="color:#22d3ee" id="dash-customers">0</div>
+          <div class="admin-stat-label">Customers</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div style="display:flex;gap:.625rem;flex-wrap:wrap;margin-bottom:2rem">
+        <button class="btn-primary" style="padding:.7rem 1.375rem;border-radius:.875rem;font-size:.85rem" onclick="switchPanel('orders')">View All Orders</button>
+        <button onclick="exportCSV()" style="padding:.7rem 1.375rem;border-radius:.875rem;font-size:.85rem;font-weight:700;border:1px solid rgba(124,58,237,.35);color:#a855f7;background:rgba(124,58,237,.1);cursor:pointer;font-family:inherit">Export CSV</button>
+        <button onclick="switchPanel('offers')" style="padding:.7rem 1.375rem;border-radius:.875rem;font-size:.85rem;font-weight:700;border:1px solid rgba(251,191,36,.25);color:#fbbf24;background:rgba(251,191,36,.08);cursor:pointer;font-family:inherit">Manage Offers</button>
+        <button onclick="switchPanel('announcements')" style="padding:.7rem 1.375rem;border-radius:.875rem;font-size:.85rem;font-weight:700;border:1px solid rgba(37,211,102,.25);color:#25d366;background:rgba(37,211,102,.08);cursor:pointer;font-family:inherit">Announcements</button>
+        <button id="btn-refresh-dashboard" onclick="refreshFullDashboard(this)" style="padding:.7rem 1.375rem;border-radius:.875rem;font-size:.85rem;font-weight:700;border:1px solid rgba(34,211,238,.25);color:#22d3ee;background:rgba(34,211,238,.08);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:.5rem">
+          <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>
+          Refresh
+        </button>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="glass-card" style="border-radius:1rem;overflow:hidden">
+        <div style="padding:1rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between">
+          <span style="font-weight:700;color:#fff;font-size:.9rem">Recent Orders</span>
+          <button onclick="renderDashboard();renderOrdersTable();" style="font-size:.75rem;color:#a855f7;background:none;border:none;cursor:pointer;font-family:inherit;font-weight:600">Refresh</button>
+        </div>
+        <div style="overflow-x:auto">
+          <div id="dash-recent-body" style="padding:.5rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ORDERS ═══ -->
+    <div class="admin-panel" id="panel-orders">
+      <div class="admin-topbar">
+        <div>
+          <div class="admin-topbar-title">Order Management</div>
+          <div class="admin-topbar-sub">View, verify, and manage all customer orders.</div>
+        </div>
+        <button onclick="exportCSV()" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem;font-weight:700;border:1px solid rgba(124,58,237,.35);color:#a855f7;background:rgba(124,58,237,.1);cursor:pointer;font-family:inherit">Export CSV</button>
+      </div>
+      <div class="admin-search-row">
+        <input type="text" id="orders-search" class="input-base admin-search" placeholder="Search by Order ID, username, service..." />
+        <select id="orders-filter" class="input-base admin-filter-select">
+          <option value="All">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Payment Verified">Payment Verified</option>
+          <option value="Processing">Processing</option>
+          <option value="Completed">Completed</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="orders-table-wrap">
+        <table class="orders-table">
+          <thead><tr><th>Order ID</th><th>Username</th><th>Service</th><th>Qty</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="orders-tbody"><tr><td colspan="8"><div class="empty-state"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg><div>No orders yet.</div></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ ANALYTICS ═══ -->
+    <div class="admin-panel" id="panel-analytics">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Analytics</div><div class="admin-topbar-sub">Business performance overview.</div></div>
+      </div>
+      <div class="admin-stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:1.75rem">
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/></svg></div><div class="admin-stat-num" id="an-total">0</div><div class="admin-stat-label">Total Orders</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#059669,#047857)"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="admin-stat-num" style="color:#4ade80" id="an-revenue">Rs. 0</div><div class="admin-stat-label">Total Revenue</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#d97706,#b45309)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="admin-stat-num" style="color:#facc15" id="an-pending">0</div><div class="admin-stat-label">Pending</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#059669,#047857)"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div class="admin-stat-num" style="color:#4ade80" id="an-completed">0</div><div class="admin-stat-label">Completed</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#a855f7,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="admin-stat-num" style="color:#c084fc" id="an-processing">0</div><div class="admin-stat-label">Processing</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div class="admin-stat-num" style="color:#f87171" id="an-rejected">0</div><div class="admin-stat-label">Rejected</div></div>
+        <div class="admin-stat glass-card"><div class="admin-stat-icon" style="background:linear-gradient(135deg,#0891b2,#0e7490)"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div class="admin-stat-num" style="color:#22d3ee" id="an-customers">0</div><div class="admin-stat-label">Unique Customers</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+        <div class="glass-card" style="padding:1.5rem;border-radius:1rem">
+          <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Orders by Status</div>
+          <div id="status-chart"></div>
+        </div>
+        <div class="glass-card" style="padding:1.5rem;border-radius:1rem">
+          <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Top Services</div>
+          <div id="service-chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ OFFERS ═══ -->
+    <div class="admin-panel" id="panel-offers">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Offer Manager</div><div class="admin-topbar-sub">Create, edit, and control homepage promotional offers.</div></div>
+        <button class="btn-primary" id="btn-new-offer" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem">+ New Offer</button>
+      </div>
+
+      <div class="glass-card" id="offer-form-wrap" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem;display:none">
+        <div style="font-weight:800;color:#fff;font-size:1rem;margin-bottom:1.25rem" id="offer-form-title">Create New Offer</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Offer Title</label><input type="text" id="of-title" class="input-base" placeholder="50% OFF Followers" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Badge Text</label><input type="text" id="of-badge" class="input-base" placeholder="Limited Time" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Subtitle</label><input type="text" id="of-subtitle" class="input-base" placeholder="New Launch Offer" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Discount %</label><input type="number" id="of-discount" class="input-base" placeholder="50" min="1" max="100" /></div>
+          <div class="form-group" style="grid-column:1/-1;margin:0"><label class="form-label">Description</label><input type="text" id="of-desc" class="input-base" placeholder="1 Rupee = 2 Followers. Pay Rs.100 get 200 Followers." /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Button Text</label><input type="text" id="of-btn-text" class="input-base" placeholder="Claim Offer Now" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Button Link</label><input type="text" id="of-btn-link" class="input-base" placeholder="#order" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Duration (hours)</label><input type="number" id="of-hours" class="input-base" placeholder="24" min="1" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Glow Color</label><input type="color" id="of-glow" class="input-base" value="#7c3aed" style="height:42px;padding:.25rem" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Display Type</label>
+            <select id="of-display" class="input-base">
+              <option value="hero">Hero Banner</option>
+              <option value="announcement">Announcement Bar</option>
+              <option value="popup">Popup Modal</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;display:flex;align-items:center;gap:.75rem;padding-top:1.5rem">
+            <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem">
+              <input type="checkbox" id="of-active" style="width:16px;height:16px" checked /> Active / Enabled
+            </label>
+          </div>
+        </div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+          <button class="btn-primary" id="btn-save-offer" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Offer</button>
+          <button id="btn-cancel-offer" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(255,255,255,.12);color:rgba(240,240,248,.55);background:transparent;cursor:pointer;font-family:inherit">Cancel</button>
+        </div>
+      </div>
+      <div id="offers-list"></div>
+    </div>
+
+    <!-- ═══ ANNOUNCEMENTS ═══ -->
+    <div class="admin-panel" id="panel-announcements">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Announcement Bar</div><div class="admin-topbar-sub">Control the top announcement bar on your website.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Announcement Settings</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="grid-column:1/-1;margin:0"><label class="form-label">Announcement Text</label><input type="text" id="ann-text" class="input-base" placeholder="50% OFF ending soon — Order now!" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Background Color</label>
+            <select id="ann-color" class="input-base">
+              <option value="purple">Purple (Default)</option>
+              <option value="green">Green</option>
+              <option value="red">Red Alert</option>
+              <option value="orange">Orange</option>
+              <option value="blue">Blue</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;display:flex;align-items:center;gap:.75rem;padding-top:1.5rem">
+            <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem">
+              <input type="checkbox" id="ann-enabled" style="width:16px;height:16px" /> Enable Announcement Bar
+            </label>
+          </div>
+          <div class="form-group" style="margin:0"><label class="form-label">Link URL (optional)</label><input type="text" id="ann-link" class="input-base" placeholder="#order" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Link Text</label><input type="text" id="ann-link-text" class="input-base" placeholder="Order Now →" /></div>
+        </div>
+        <button class="btn-primary" id="btn-save-announcement" style="margin-top:1rem;padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Announcement</button>
+      </div>
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:.875rem;font-size:.875rem">Quick Announcements</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+          <button class="quick-ann-btn" data-text="⚡ High demand today — delays possible up to 24 hours." data-color="orange">⚡ High Demand</button>
+          <button class="quick-ann-btn" data-text="🔥 50% OFF ending soon — Order now and save big!" data-color="red">🔥 Flash Sale</button>
+          <button class="quick-ann-btn" data-text="🚀 New Launch Offer: 1 Rupee = 2 Followers — Limited Time!" data-color="purple">🚀 Launch Offer</button>
+          <button class="quick-ann-btn" data-text="⚙️ Server maintenance scheduled — Orders may be delayed." data-color="blue">⚙️ Maintenance</button>
+          <button class="quick-ann-btn" data-text="🎉 Festival Special: Extra 10% bonus on all orders today!" data-color="green">🎉 Festival Sale</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TESTIMONIALS ═══ -->
+    <div class="admin-panel" id="panel-testimonials">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Testimonials</div><div class="admin-topbar-sub">Manage customer reviews shown on the website.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;font-size:.9rem;margin-bottom:1rem">Add New Review</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Customer Name</label><input type="text" id="testi-name" class="input-base" placeholder="Priya Sharma" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Handle</label><input type="text" id="testi-handle" class="input-base" placeholder="@priya.creates" /></div>
+        </div>
+        <div class="form-group" style="margin-bottom:.75rem"><label class="form-label">Review Text</label><textarea id="testi-text" class="textarea-base" rows="2" placeholder="What did the customer say?"></textarea></div>
+        <div class="form-group" style="margin-bottom:.75rem"><label class="form-label">Rating (1-5)</label>
+          <select id="testi-rating" class="input-base">
+            <option value="5">★★★★★ 5 Stars</option>
+            <option value="4">★★★★☆ 4 Stars</option>
+            <option value="3">★★★☆☆ 3 Stars</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="btn-add-testimonial" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Add Review</button>
+      </div>
+      <div id="testimonials-list"></div>
+    </div>
+
+    <!-- ═══ FAQ ═══ -->
+    <div class="admin-panel" id="panel-faq">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">FAQ Manager</div><div class="admin-topbar-sub">Manage FAQ items shown on the homepage.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;font-size:.9rem;margin-bottom:1rem">Add New FAQ</div>
+        <div class="form-group"><label class="form-label">Question</label><input type="text" id="faq-q-input" class="input-base" placeholder="How long does delivery take?" /></div>
+        <div class="form-group"><label class="form-label">Answer</label><textarea id="faq-a-input" class="textarea-base" rows="3" placeholder="Detailed answer..."></textarea></div>
+        <button class="btn-primary" id="btn-add-faq" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Add FAQ Item</button>
+      </div>
+      <div id="faq-list"></div>
+    </div>
+
+    <!-- ═══ CONTENT EDITOR ═══ -->
+    <div class="admin-panel" id="panel-content">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Content Editor</div><div class="admin-topbar-sub">Edit the About section and Trust items shown on the homepage.</div></div>
+      </div>
+
+      <!-- About Section -->
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:800;color:#fff;font-size:.95rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#a855f7;stroke-width:2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          About Section
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Founded Year</label><input type="text" id="about-founded" class="input-base" placeholder="2026" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Location Tagline</label><input type="text" id="about-location" class="input-base" placeholder="Based in India" /></div>
+          <div class="form-group" style="margin:0;grid-column:1/-1"><label class="form-label">Founded Tagline (sub-text)</label><input type="text" id="about-tagline" class="input-base" placeholder="New service, built to last" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">About Description (Paragraph 1)</label><textarea id="about-desc-1" class="textarea-base" rows="3" placeholder="GrowthLab Studio is an Instagram growth service..."></textarea></div>
+        <div class="form-group"><label class="form-label">About Description (Paragraph 2)</label><textarea id="about-desc-2" class="textarea-base" rows="2" placeholder="Our goal is to give every Indian creator..."></textarea></div>
+        <div style="font-size:.72rem;color:rgba(240,240,248,.35);margin-bottom:1rem">Leave a field blank to keep the default text from the HTML.</div>
+      </div>
+
+      <!-- Trust Items -->
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:800;color:#fff;font-size:.95rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#22d3ee;stroke-width:2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Trust & Transparency Features
+        </div>
+        <div style="font-size:.75rem;color:rgba(240,240,248,.4);margin-bottom:1rem">These 4 items appear in the About section feature grid (📍 Based in India, 📅 Founded, 💬 WhatsApp Support, 🔒 Privacy Focused).</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.875rem">
+          <div style="grid-column:1/-1;font-size:.78rem;font-weight:700;color:rgba(240,240,248,.45);text-transform:uppercase;letter-spacing:.07em;padding-bottom:.25rem;border-bottom:1px solid rgba(255,255,255,.06)">Feature 1 — Location</div>
+          <div class="form-group" style="margin:0"><label class="form-label">Title</label><input type="text" id="trust-item-1-title" class="input-base" placeholder="Based in India" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Subtitle</label><input type="text" id="trust-item-1-desc" class="input-base" placeholder="Serving Indian creators nationwide" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.875rem">
+          <div style="grid-column:1/-1;font-size:.78rem;font-weight:700;color:rgba(240,240,248,.45);text-transform:uppercase;letter-spacing:.07em;padding-bottom:.25rem;border-bottom:1px solid rgba(255,255,255,.06)">Feature 2 — Founded</div>
+          <div class="form-group" style="margin:0"><label class="form-label">Title</label><input type="text" id="trust-item-2-title" class="input-base" placeholder="Founded in 2026" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Subtitle</label><input type="text" id="trust-item-2-desc" class="input-base" placeholder="New service, built to last" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.875rem">
+          <div style="grid-column:1/-1;font-size:.78rem;font-weight:700;color:rgba(240,240,248,.45);text-transform:uppercase;letter-spacing:.07em;padding-bottom:.25rem;border-bottom:1px solid rgba(255,255,255,.06)">Feature 3 — Support</div>
+          <div class="form-group" style="margin:0"><label class="form-label">Title</label><input type="text" id="trust-item-3-title" class="input-base" placeholder="WhatsApp Support" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Subtitle</label><input type="text" id="trust-item-3-desc" class="input-base" placeholder="Real humans, real responses" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+          <div style="grid-column:1/-1;font-size:.78rem;font-weight:700;color:rgba(240,240,248,.45);text-transform:uppercase;letter-spacing:.07em;padding-bottom:.25rem;border-bottom:1px solid rgba(255,255,255,.06)">Feature 4 — Privacy</div>
+          <div class="form-group" style="margin:0"><label class="form-label">Title</label><input type="text" id="trust-item-4-title" class="input-base" placeholder="Privacy Focused" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Subtitle</label><input type="text" id="trust-item-4-desc" class="input-base" placeholder="We never store or request passwords" /></div>
+        </div>
+
+        <button class="btn-primary" id="btn-save-content" style="padding:.75rem 1.75rem;border-radius:.875rem;font-size:.875rem">Save Content</button>
+        <div id="content-saved-msg" style="margin-top:.75rem;color:#4ade80;font-size:.85rem;display:none;font-weight:600">✓ Content saved! Reload the homepage to see changes.</div>
+      </div>
+
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem">
+        <div style="font-size:.72rem;font-weight:700;color:rgba(240,240,248,.4);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.07em">How it works</div>
+        <p style="font-size:.825rem;color:rgba(240,240,248,.5);line-height:1.75;margin:0">Changes saved here are stored in the database and applied automatically when visitors load the homepage. After saving, ask a team member to reload the website or do a hard-refresh (Ctrl+Shift+R) to confirm changes are live.</p>
+      </div>
+    </div>
+
+    <!-- ═══ POLLS ═══ -->
+    <div class="admin-panel" id="panel-polls">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Live Polls</div><div class="admin-topbar-sub">Create and manage polls for your website.</div></div>
+        <button class="btn-primary" id="btn-new-poll" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem">+ New Poll</button>
+      </div>
+      <div class="glass-card" id="poll-form-wrap" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem;display:none">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Create Poll</div>
+        <div class="form-group"><label class="form-label">Poll Question</label><input type="text" id="poll-q" class="input-base" placeholder="Which service do you want next?" /></div>
+        <div id="poll-options-wrap">
+          <div class="form-group"><label class="form-label">Option 1</label><input type="text" class="input-base poll-opt" placeholder="Followers" /></div>
+          <div class="form-group"><label class="form-label">Option 2</label><input type="text" class="input-base poll-opt" placeholder="Likes" /></div>
+        </div>
+        <button id="btn-add-poll-opt" style="margin-bottom:.75rem;padding:.5rem 1rem;border-radius:.625rem;font-size:.8rem;font-weight:700;border:1px solid rgba(124,58,237,.35);color:#a855f7;background:rgba(124,58,237,.1);cursor:pointer;font-family:inherit">+ Add Option</button>
+        <div style="display:flex;gap:.75rem;margin-top:.5rem">
+          <button class="btn-primary" id="btn-save-poll" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Poll</button>
+          <button id="btn-cancel-poll" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(255,255,255,.12);color:rgba(240,240,248,.55);background:transparent;cursor:pointer;font-family:inherit">Cancel</button>
+        </div>
+      </div>
+      <div id="polls-list"></div>
+    </div>
+
+    <!-- ═══ NOTIFICATIONS ═══ -->
+    <div class="admin-panel" id="panel-notifications">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Live Notifications</div><div class="admin-topbar-sub">Control live activity feed shown to visitors.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Add Activity Notification</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Customer Name</label><input type="text" id="notif-name" class="input-base" placeholder="Rahul K." /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">City</label><input type="text" id="notif-city" class="input-base" placeholder="Delhi" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Service Purchased</label><input type="text" id="notif-service" class="input-base" placeholder="500 Followers" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Badge</label>
+            <select id="notif-badge" class="input-base">
+              <option value="New Order">New Order</option>
+              <option value="Completed">Completed</option>
+              <option value="Processing">Processing</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-add-notif" style="margin-top:1rem;padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Add Notification</button>
+      </div>
+
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.875rem">Push Notification</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Title</label><input type="text" id="notif-title" class="input-base" placeholder="New offer available!" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Body</label><input type="text" id="notif-body" class="input-base" placeholder="Get 50% OFF today only." /></div>
+        </div>
+        <button class="btn-primary" id="btn-save-notif" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.8rem">Send Notification</button>
+      </div>
+
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.875rem">Global Settings</div>
+        <label style="display:flex;align-items:center;gap:.75rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem;margin-bottom:.5rem">
+          <input type="checkbox" id="notif-sound" style="width:16px;height:16px" checked /> Enable notification sounds
+        </label>
+        <label style="display:flex;align-items:center;gap:.75rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem;margin-bottom:.5rem">
+          <input type="checkbox" id="notif-popup" style="width:16px;height:16px" checked /> Enable popup notifications
+        </label>
+        <label style="display:flex;align-items:center;gap:.75rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem;margin-bottom:.875rem">
+          <input type="checkbox" id="notif-enabled" style="width:16px;height:16px" checked /> Enable live activity notifications
+        </label>
+        <button id="btn-save-notif-settings" class="btn-primary" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.8rem">Save Settings</button>
+      </div>
+      <div id="notif-list"></div>
+    </div>
+
+    <!-- ═══ SERVICES ═══ -->
+    <div class="admin-panel" id="panel-services">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Service Management</div><div class="admin-topbar-sub">Add, edit, and control services offered on your website.</div></div>
+        <button class="btn-primary" id="btn-new-service" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem">+ New Service</button>
+      </div>
+      <div class="glass-card" id="service-form-wrap" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem;display:none">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem" id="service-form-title">Add New Service</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Service Name</label><input type="text" id="svc-name" class="input-base" placeholder="Instagram Followers" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Starting Price (Rs.)</label><input type="number" id="svc-price" class="input-base" placeholder="50" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Minimum Quantity</label><input type="number" id="svc-min-qty" class="input-base" placeholder="10" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Discount %</label><input type="number" id="svc-discount" class="input-base" placeholder="50" /></div>
+          <div class="form-group" style="grid-column:1/-1;margin:0"><label class="form-label">Description</label><input type="text" id="svc-desc" class="input-base" placeholder="Real, high-quality followers..." /></div>
+          <div class="form-group" style="margin:0;display:flex;align-items:center;gap:.75rem;padding-top:1.5rem">
+            <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem">
+              <input type="checkbox" id="svc-active" style="width:16px;height:16px" checked /> Active
+            </label>
+          </div>
+        </div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+          <button class="btn-primary" id="btn-save-service" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Service</button>
+          <button id="btn-cancel-service" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(255,255,255,.12);color:rgba(240,240,248,.55);background:transparent;cursor:pointer;font-family:inherit">Cancel</button>
+        </div>
+      </div>
+      <div id="services-list"></div>
+    </div>
+
+    <!-- ═══ LIVE STATS ═══ -->
+    <div class="admin-panel" id="panel-stats">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Live Stats Manager</div><div class="admin-topbar-sub">Control the animated counters shown on your homepage.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group"><label class="form-label">Orders Completed</label><input type="number" id="stat-orders" class="input-base" placeholder="12847" /></div>
+          <div class="form-group"><label class="form-label">Happy Customers</label><input type="number" id="stat-customers" class="input-base" placeholder="5231" /></div>
+          <div class="form-group"><label class="form-label">Launch Discount %</label><input type="number" id="stat-discount" class="input-base" placeholder="50" /></div>
+          <div class="form-group"><label class="form-label">Satisfaction %</label><input type="number" id="stat-satisfaction" class="input-base" placeholder="99" /></div>
+        </div>
+        <button class="btn-primary" id="btn-save-stats" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Stats</button>
+        <div id="stats-saved-msg" style="margin-top:.75rem;color:#4ade80;font-size:.85rem;display:none;font-weight:600">✓ Stats saved! Reload the homepage to see changes.</div>
+      </div>
+    </div>
+
+    <!-- ═══ PAYMENT SETTINGS ═══ -->
+    <div class="admin-panel" id="panel-payment">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Payment Settings</div><div class="admin-topbar-sub">Manage UPI ID, QR code, and payment configuration.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:1.25rem;font-size:.9rem">UPI Payment Settings</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="grid-column:1/-1;margin:0">
+            <label class="form-label">UPI ID</label>
+            <input type="text" id="pay-upi-id" class="input-base" placeholder="yourname@upi" />
+            <div style="font-size:.72rem;color:rgba(240,240,248,.28);margin-top:.25rem">Shown to customers only during the payment step</div>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;margin:0">
+            <label class="form-label">Payment Instructions</label>
+            <textarea id="pay-instructions" class="textarea-base" rows="2" placeholder="Pay using any UPI app (GPay, PhonePe, Paytm) and send screenshot on WhatsApp."></textarea>
+          </div>
+          <div class="form-group" style="margin:0;display:flex;align-items:center;gap:.75rem;padding-top:.5rem">
+            <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;color:rgba(240,240,248,.7);font-size:.875rem">
+              <input type="checkbox" id="pay-qr-enabled" style="width:16px;height:16px" checked /> Enable QR Code display
+            </label>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem">
+          <label class="form-label">Upload QR Code Image</label>
+          <div class="upload-zone" id="qr-upload-zone" style="max-width:280px">
+            <input type="file" id="qr-file-input" accept="image/*" />
+            <div class="upload-zone-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            <div class="upload-zone-title">Upload QR Code</div>
+            <div class="upload-zone-hint">PNG, JPG up to 5MB</div>
+          </div>
+          <div id="qr-preview-wrap" style="display:none;margin-top:.75rem">
+            <img id="qr-preview-img" src="" alt="QR Code Preview" style="width:140px;height:140px;object-fit:contain;border-radius:.75rem;border:1px solid rgba(255,255,255,.1)" />
+            <button id="qr-preview-remove" style="display:block;margin-top:.5rem;font-size:.75rem;color:#f87171;background:none;border:none;cursor:pointer;font-family:inherit;font-weight:600">Remove QR</button>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;display:flex;gap:.75rem">
+          <button class="btn-primary" id="btn-save-payment" style="padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem">Save Payment Settings</button>
+        </div>
+        <div id="payment-saved-msg" style="margin-top:.75rem;color:#4ade80;font-size:.85rem;display:none;font-weight:600">✓ Payment settings saved! Changes are live on the website.</div>
+      </div>
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem">
+        <div style="font-size:.72rem;font-weight:700;color:rgba(240,240,248,.4);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.07em">Security Note</div>
+        <p style="font-size:.825rem;color:rgba(240,240,248,.5);line-height:1.7;margin:0">The UPI ID is never shown on the public page source. It is only revealed to customers when they reach the payment step of the order flow, loaded from admin settings at that moment.</p>
+      </div>
+    </div>
+
+    <!-- ═══ CUSTOMERS ═══ -->
+    <div class="admin-panel" id="panel-customers">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Customer Management</div><div class="admin-topbar-sub">View and manage all customers who have placed orders.</div></div>
+      </div>
+      <div class="admin-search-row">
+        <input type="text" id="customer-search" class="input-base admin-search" placeholder="Search by username..." />
+      </div>
+      <div id="customers-list"></div>
+    </div>
+
+    <!-- ═══ FOLLOWER PRICING ═══ -->
+    <div class="admin-panel" id="panel-follower-pricing">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Price of Followers</div><div class="admin-topbar-sub">Set the global follower rate and discount applied across the website.</div></div>
+      </div>
+
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:.5rem;font-size:.9rem">Base Follower Rate</div>
+        <p style="color:rgba(240,240,248,.4);font-size:.82rem;margin:0 0 1.25rem;line-height:1.6">Set how many followers a customer gets per 1 rupee at full price (before any discount).</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Followers per ₹1 (Base Rate)</label>
+            <input type="number" id="fp-per-rupee" class="input-base" placeholder="1" min="0.01" step="0.01" />
+            <div style="font-size:.72rem;color:rgba(240,240,248,.28);margin-top:.25rem">e.g. 1 means ₹1 = 1 Follower at full price</div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Offer Discount %</label>
+            <input type="number" id="fp-discount" class="input-base" placeholder="50" min="0" max="99" step="1" />
+            <div style="font-size:.72rem;color:rgba(240,240,248,.28);margin-top:.25rem">e.g. 50 means 50% OFF — customer pays half price</div>
+          </div>
+        </div>
+
+        <div class="glass-card" id="fp-preview-box" style="margin-top:1.25rem;padding:1rem 1.25rem;border-radius:.875rem;background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2)">
+          <div style="font-size:.72rem;font-weight:700;color:#a855f7;margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.07em">Live Preview</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem">
+            <div style="background:rgba(255,255,255,.04);border-radius:.625rem;padding:.75rem;text-align:center">
+              <div style="font-size:.7rem;color:rgba(240,240,248,.35);margin-bottom:.25rem">Effective Rate</div>
+              <div id="fp-preview-rate" style="font-weight:800;color:#fff;font-size:1.1rem">—</div>
+              <div style="font-size:.68rem;color:rgba(240,240,248,.3)">followers / ₹1</div>
+            </div>
+            <div style="background:rgba(255,255,255,.04);border-radius:.625rem;padding:.75rem;text-align:center">
+              <div style="font-size:.7rem;color:rgba(240,240,248,.35);margin-bottom:.25rem">₹50 buys</div>
+              <div id="fp-preview-50" style="font-weight:800;color:#4ade80;font-size:1.1rem">—</div>
+              <div style="font-size:.68rem;color:rgba(240,240,248,.3)">followers</div>
+            </div>
+            <div style="background:rgba(255,255,255,.04);border-radius:.625rem;padding:.75rem;text-align:center">
+              <div style="font-size:.7rem;color:rgba(240,240,248,.35);margin-bottom:.25rem">₹100 buys</div>
+              <div id="fp-preview-100" style="font-weight:800;color:#4ade80;font-size:1.1rem">—</div>
+              <div style="font-size:.68rem;color:rgba(240,240,248,.3)">followers</div>
+            </div>
+            <div style="background:rgba(255,255,255,.04);border-radius:.625rem;padding:.75rem;text-align:center">
+              <div style="font-size:.7rem;color:rgba(240,240,248,.35);margin-bottom:.25rem">₹500 buys</div>
+              <div id="fp-preview-500" style="font-weight:800;color:#4ade80;font-size:1.1rem">—</div>
+              <div style="font-size:.68rem;color:rgba(240,240,248,.3)">followers</div>
+            </div>
+          </div>
+          <div id="fp-preview-msg" style="margin-top:.75rem;font-size:.82rem;color:rgba(240,240,248,.5)"></div>
+        </div>
+
+        <div style="margin-top:1.25rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+          <button class="btn-primary" id="btn-save-follower-pricing" style="padding:.75rem 1.75rem;border-radius:.875rem;font-size:.875rem">Save Pricing</button>
+        </div>
+        <div id="fp-saved-msg" style="margin-top:.75rem;color:#4ade80;font-size:.85rem;display:none;font-weight:600">✓ Pricing saved! All pages now reflect the new rate instantly.</div>
+      </div>
+
+      <div class="glass-card" style="padding:1.25rem;border-radius:1rem">
+        <div style="font-size:.72rem;font-weight:700;color:rgba(240,240,248,.4);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.07em">How it works</div>
+        <ul style="margin:0;padding-left:1.25rem;color:rgba(240,240,248,.5);font-size:.825rem;line-height:2">
+          <li><strong style="color:rgba(240,240,248,.75)">Base Rate</strong>: The number of followers per ₹1 at full (non-discounted) price.</li>
+          <li><strong style="color:rgba(240,240,248,.75)">Discount %</strong>: A site-wide offer applied on top of the base rate (e.g. 50% off means customers pay half).</li>
+          <li><strong style="color:rgba(240,240,248,.75)">Calculator</strong>: Automatically updated — users see how many followers their budget gets.</li>
+          <li><strong style="color:rgba(240,240,248,.75)">WhatsApp message</strong>: The price shown is auto-calculated from this rate.</li>
+          <li><strong style="color:rgba(240,240,248,.75)">Quick Reference table</strong>: All rows update live based on this setting.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ═══ SETTINGS ═══ -->
+    <div class="admin-panel" id="panel-settings">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Website Settings</div><div class="admin-topbar-sub">Configure global settings for your website.</div></div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Contact &amp; Business</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">WhatsApp Number</label><input type="text" id="cfg-whatsapp" class="input-base" placeholder="919311723941" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">UPI ID</label><input type="text" id="cfg-upi" class="input-base" placeholder="dongaming9311@gmail.com" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Email</label><input type="text" id="cfg-email" class="input-base" placeholder="dongaming9311@gmail.com" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Telegram</label><input type="text" id="cfg-telegram" class="input-base" placeholder="@growthlab" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Instagram Handle</label><input type="text" id="cfg-instagram" class="input-base" placeholder="@growthlabstudio" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">Minimum Order (Rs.)</label><input type="number" id="cfg-min-order" class="input-base" placeholder="50" /></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:1.5rem;border-radius:1rem;margin-bottom:1.5rem">
+        <div style="font-weight:700;color:#fff;margin-bottom:1rem;font-size:.9rem">Change Admin Password</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0"><label class="form-label">Current Password</label><input type="password" id="cfg-cur-pass" class="input-base" placeholder="Current password" /></div>
+          <div class="form-group" style="margin:0"><label class="form-label">New Password</label><input type="password" id="cfg-new-pass" class="input-base" placeholder="New password" /></div>
+        </div>
+        <button id="btn-change-pass" style="margin-top:1rem;padding:.75rem 1.5rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(239,68,68,.3);color:#f87171;background:rgba(239,68,68,.08);cursor:pointer;font-family:inherit">Change Password</button>
+        <div id="pass-change-msg" style="margin-top:.75rem;font-size:.85rem;display:none"></div>
+      </div>
+      <button class="btn-primary" id="btn-save-settings" style="padding:.75rem 1.75rem;border-radius:.875rem;font-size:.875rem">Save All Settings</button>
+      <div id="settings-saved-msg" style="margin-top:.75rem;color:#4ade80;font-size:.85rem;display:none;font-weight:600">✓ Settings saved successfully!</div>
+    </div>
+
+    <!-- ═══ LOGS ═══ -->
+    <div class="admin-panel" id="panel-logs">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Activity Logs</div><div class="admin-topbar-sub">Track all admin actions and system events.</div></div>
+        <button id="btn-clear-logs" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.875rem;font-weight:700;border:1px solid rgba(239,68,68,.3);color:#f87171;background:rgba(239,68,68,.08);cursor:pointer;font-family:inherit">Clear Logs</button>
+      </div>
+      <div id="logs-list" class="glass-card" style="border-radius:1rem;overflow:hidden"></div>
+    </div>
+
+    <!-- ═══ BACKUP ═══ -->
+    <div class="admin-panel" id="panel-backup">
+      <div class="admin-topbar">
+        <div><div class="admin-topbar-title">Backup &amp; Export</div><div class="admin-topbar-sub">Export and restore all your data.</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+        <div class="glass-card" style="padding:1.5rem;border-radius:1rem">
+          <div style="font-weight:700;color:#fff;margin-bottom:.5rem;font-size:.9rem">Export Data</div>
+          <p style="color:rgba(240,240,248,.45);font-size:.85rem;margin-bottom:1.25rem;line-height:1.6">Download all data as JSON or CSV files.</p>
+          <div style="display:flex;flex-direction:column;gap:.75rem">
+            <button id="btn-export-json" class="btn-primary" style="padding:.75rem 1.25rem;border-radius:.875rem;font-size:.875rem;justify-content:center">Export All Data (JSON)</button>
+            <button id="btn-export-csv-backup" onclick="exportCSV()" style="padding:.75rem 1.25rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(124,58,237,.35);color:#a855f7;background:rgba(124,58,237,.1);cursor:pointer;font-family:inherit">Export Orders (CSV)</button>
+          </div>
+        </div>
+        <div class="glass-card" style="padding:1.5rem;border-radius:1rem">
+          <div style="font-weight:700;color:#fff;margin-bottom:.5rem;font-size:.9rem">Restore Data</div>
+          <p style="color:rgba(240,240,248,.45);font-size:.85rem;margin-bottom:1.25rem;line-height:1.6">Upload a previously exported JSON backup file.</p>
+          <label style="display:block;padding:.75rem 1.25rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid rgba(255,255,255,.12);color:rgba(240,240,248,.65);background:rgba(255,255,255,.04);cursor:pointer;text-align:center">
+            <input type="file" id="restore-file" accept=".json" style="display:none" />
+            Choose Backup File
+          </label>
+          <button id="btn-restore" class="btn-primary" style="margin-top:.75rem;padding:.75rem 1.25rem;border-radius:.875rem;font-size:.875rem;width:100%;justify-content:center">Restore Backup</button>
+          <div id="restore-msg" style="margin-top:.75rem;font-size:.85rem;display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ OFFERWALL DIAGNOSTICS PANEL ══ -->
+    <div class="admin-panel" id="panel-earn-diag">
+      <div class="admin-panel-header">
+        <div class="admin-panel-title">Offerwall Diagnostics</div>
+        <button class="btn-primary" onclick="diagRefresh()" style="padding:.625rem 1.25rem;font-size:.8rem">Refresh</button>
+      </div>
+
+      <!-- Status banner -->
+      <div id="diag-banner" style="padding:.875rem 1rem;border-radius:.75rem;font-size:.8125rem;margin-bottom:1.5rem;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2);color:#fbbf24">
+        Loading diagnostics…
+      </div>
+
+      <!-- Provider cards grid -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem" id="diag-provider-grid">
+      </div>
+
+      <!-- Recent clicks -->
+      <div style="margin-bottom:1.5rem">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(240,240,248,.4);margin-bottom:.75rem">Recent Offerwall Opens (last 20)</div>
+        <div id="diag-clicks" style="display:flex;flex-direction:column;gap:.5rem">
+          <div style="color:rgba(240,240,248,.4);font-size:.8125rem">No click data yet.</div>
+        </div>
+      </div>
+
+      <!-- Recent postbacks -->
+      <div style="margin-bottom:1.5rem">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(240,240,248,.4);margin-bottom:.75rem">Recent Postbacks (last 20)</div>
+        <div id="diag-postbacks" style="display:flex;flex-direction:column;gap:.5rem">
+          <div style="color:rgba(240,240,248,.4);font-size:.8125rem">No postbacks received yet.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ ORDER DETAIL MODAL ══ -->
+<div class="admin-modal-overlay" id="admin-order-modal">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">Order Details</div>
+      <button class="btn-modal-close" id="btn-close-modal">&times;</button>
+    </div>
+    <div class="admin-detail-grid">
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Order ID</div><div class="admin-detail-val" id="modal-order-id" style="color:#a855f7;font-family:'Courier New',monospace">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Username</div><div class="admin-detail-val" id="modal-username">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Service</div><div class="admin-detail-val" id="modal-service">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Quantity</div><div class="admin-detail-val" id="modal-quantity">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Amount Paid</div><div class="admin-detail-val" id="modal-amount" style="color:#4ade80">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Normal Price</div><div class="admin-detail-val" id="modal-normal-amount" style="text-decoration:line-through;color:rgba(255,255,255,.35)">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Payment Status</div><div class="admin-detail-val" id="modal-payment-status">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Created At</div><div class="admin-detail-val" id="modal-created" style="font-size:.8rem">—</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.5rem">
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Post URL</div><div class="admin-detail-val" id="modal-post-url" style="font-size:.8rem;word-break:break-all">—</div></div>
+      <div class="admin-detail-cell"><div class="admin-detail-lbl">Customer Notes</div><div class="admin-detail-val" id="modal-notes-field" style="font-size:.8rem">—</div></div>
+    </div>
+    <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.75rem">Screenshots</div>
+    <div class="admin-screenshots">
+      <div class="admin-screenshot-box"><div class="admin-screenshot-label">Profile Screenshot</div><div id="modal-profile-screenshot"><div class="admin-screenshot-empty">No screenshot</div></div></div>
+      <div class="admin-screenshot-box"><div class="admin-screenshot-label">Payment Screenshot</div><div id="modal-payment-screenshot"><div class="admin-screenshot-empty">No screenshot</div></div></div>
+    </div>
+    <div style="margin-bottom:1.5rem">
+      <button id="btn-gen-invoice" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.8rem;font-weight:700;border:1px solid rgba(124,58,237,.35);color:#a855f7;background:rgba(124,58,237,.1);cursor:pointer;font-family:inherit">🧾 Generate Invoice</button>
+    </div>
+    <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.75rem">Update Status</div>
+    <div class="admin-status-row">
+      <button class="btn-status pending"    data-status="Pending">Pending</button>
+      <button class="btn-status verified"   data-status="Payment Verified">Verified</button>
+      <button class="btn-status processing" data-status="Processing">Processing</button>
+      <button class="btn-status completed"  data-status="Completed">Completed</button>
+      <button class="btn-status rejected"   data-status="Rejected">Rejected</button>
+    </div>
+    <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.75rem;margin-top:1.25rem">Payment Verification</div>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+      <button id="btn-pay-verified" style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.8rem;font-weight:700;border:1px solid rgba(74,222,128,.3);color:#4ade80;background:rgba(74,222,128,.08);cursor:pointer;font-family:inherit">💳 Mark Payment Verified</button>
+      <button id="btn-pay-unpaid"   style="padding:.625rem 1.25rem;border-radius:.75rem;font-size:.8rem;font-weight:700;border:1px solid rgba(248,113,113,.3);color:#f87171;background:rgba(248,113,113,.08);cursor:pointer;font-family:inherit">🔴 Mark Payment Unpaid</button>
+    </div>
+    <div style="font-weight:700;color:#fff;font-size:.875rem;margin-bottom:.75rem">Admin Notes</div>
+    <textarea id="admin-note-input" class="admin-notes-area" placeholder="Add a note..."></textarea>
+    <button class="btn-primary" id="btn-add-note" style="padding:.75rem 1.25rem;border-radius:.875rem;font-size:.875rem;margin-bottom:1rem">Add Note</button>
+    <div style="font-size:.78rem;color:rgba(240,240,248,.3);margin-bottom:.5rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Previous Notes:</div>
+    <div class="admin-notes-history" id="notes-history"></div>
+    <div style="margin-top:1.5rem">
+      <button class="btn-admin-delete" id="btn-delete-order">Delete This Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN TOAST ══ -->
+<div id="admin-toast-container" style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.75rem;pointer-events:none"></div>
+
+<script src="js/supabase-client.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/animations.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/cursor.js"></script>
+
+<script>
+/* ══════════════════════════════════════════════════
+   OFFERWALL DIAGNOSTICS — admin panel
+══════════════════════════════════════════════════ */
+async function diagRefresh() {
+  const banner  = document.getElementById('diag-banner');
+  const grid    = document.getElementById('diag-provider-grid');
+  const clicks  = document.getElementById('diag-clicks');
+  const pbacks  = document.getElementById('diag-postbacks');
+
+  if (banner) banner.textContent = 'Loading…';
+
+  let data;
+  try {
+    const r = await fetch('/api/earn/diag', {
+      headers: { 'Content-Type': 'application/json', 'x-admin-pass': sessionStorage.getItem('admin_pass') || '' }
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    data = await r.json();
+  } catch (e) {
+    if (banner) {
+      banner.textContent = 'Failed to load diagnostics: ' + e.message;
+      banner.style.background = 'rgba(239,68,68,.08)';
+      banner.style.borderColor = 'rgba(239,68,68,.2)';
+      banner.style.color = '#f87171';
+    }
+    return;
+  }
+
+  /* Banner */
+  if (banner) {
+    const ok = data.supabase_connected;
+    banner.textContent = ok
+      ? '✅ Supabase connected — ' + Object.keys(data.providers).length + ' providers configured'
+      : '⚠️ Supabase not connected — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY';
+    banner.style.background = ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)';
+    banner.style.borderColor = ok ? 'rgba(16,185,129,.2)' : 'rgba(239,68,68,.2)';
+    banner.style.color = ok ? '#34d399' : '#f87171';
+  }
+
+  /* Provider cards */
+  const providerNames = { cpx: 'CPX Research', torox: 'Torox', adgate: 'AdGate Media', lootably: 'Lootably' };
+  if (grid) {
+    grid.innerHTML = Object.entries(data.providers).map(([key, p]) => {
+      const stat = (data.stats || {})[key] || {};
+      const secretOk = p.webhook_secret_set;
+      const idVal = p.app_id || p.unit_id || p.wall_id || p.placement_id;
+      const idSet = idVal && idVal !== 'NOT_SET' && idVal !== '';
+      return `<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:1rem;padding:1.25rem">
+        <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:1rem">
+          <div style="font-size:.9375rem;font-weight:800">${providerNames[key] || key}</div>
+          <div style="margin-left:auto;font-size:.6875rem;font-weight:700;padding:.2rem .5rem;border-radius:99px;${idSet ? 'background:rgba(16,185,129,.1);color:#34d399;border:1px solid rgba(16,185,129,.2)' : 'background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2)'}">${idSet ? 'ID Set' : 'ID Missing'}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.375rem;font-size:.78125rem">
+          <div style="display:flex;justify-content:space-between"><span style="color:rgba(240,240,248,.5)">ID / App</span><span style="font-family:monospace;color:#a78bfa">${idVal || '—'}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:rgba(240,240,248,.5)">Secret</span><span style="${secretOk ? 'color:#34d399' : 'color:#f87171'}">${secretOk ? '✓ Set' : '✗ Not Set'}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:rgba(240,240,248,.5)">Postbacks</span><span>${stat.total_received || 0}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:rgba(240,240,248,.5)">Last</span><span>${stat.last_received ? new Date(stat.last_received).toLocaleString() : '—'}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:rgba(240,240,248,.5)">Outcome</span><span style="color:${stat.last_outcome === 'rewarded' ? '#34d399' : stat.last_outcome ? '#fbbf24' : 'rgba(240,240,248,.4)'}">${stat.last_outcome || '—'}</span></div>
+        </div>
+        <div style="margin-top:.875rem;padding:.625rem;background:rgba(0,0,0,.25);border-radius:.5rem;font-size:.6875rem;font-family:monospace;word-break:break-all;color:rgba(240,240,248,.5);line-height:1.5">
+          <div style="color:rgba(240,240,248,.3);margin-bottom:.25rem">Postback URL to register:</div>
+          ${p.postback_url || p.webhook_url}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* CPX critical note */
+  const cpxNote = document.getElementById('diag-cpx-note');
+  if (!cpxNote && grid) {
+    const noteEl = document.createElement('div');
+    noteEl.id = 'diag-cpx-note';
+    noteEl.style.cssText = 'margin-bottom:1rem;padding:.875rem 1rem;border-radius:.75rem;font-size:.8125rem;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);color:#fbbf24;line-height:1.6';
+    noteEl.innerHTML = `<strong>⚠️ CPX Critical:</strong> In your CPX dashboard postback URL, use <code style="background:rgba(255,255,255,.08);padding:.1em .3em;border-radius:3px">{secure_hash}</code> (not <code style="background:rgba(255,255,255,.08);padding:.1em .3em;border-radius:3px">{hash}</code>) as the hash placeholder. Example:<br><code style="background:rgba(0,0,0,.3);padding:.25rem .5rem;border-radius:.375rem;display:block;margin-top:.5rem;word-break:break-all">${data.providers.cpx?.postback_url || ''}</code>`;
+    grid.parentNode.insertBefore(noteEl, grid.nextSibling);
+  }
+
+  /* Recent clicks */
+  if (clicks) {
+    const cl = data.recent_clicks || [];
+    clicks.innerHTML = cl.length ? cl.map(c => `
+      <div style="display:flex;gap:.75rem;align-items:flex-start;padding:.625rem .875rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:.75rem;font-size:.78125rem">
+        <span style="background:rgba(124,58,237,.15);color:#a78bfa;border-radius:99px;padding:.1rem .5rem;font-weight:700;flex-shrink:0">${c.provider || '?'}</span>
+        <span style="color:rgba(240,240,248,.5);flex-shrink:0">${c.ts ? new Date(c.ts).toLocaleTimeString() : ''}</span>
+        <span style="color:rgba(240,240,248,.4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${c.url || ''}">${(c.url || '').slice(0, 80) || '—'}</span>
+        <span style="color:rgba(240,240,248,.3);flex-shrink:0">${(c.user_id || '').slice(0, 8)}</span>
+      </div>`).join('') : '<div style="color:rgba(240,240,248,.4);font-size:.8125rem">No offerwall opens logged yet.</div>';
+  }
+
+  /* Recent postbacks */
+  if (pbacks) {
+    const pb = data.recent_postbacks || [];
+    const outColors = { rewarded:'#34d399', duplicate:'#fbbf24', sig_fail:'#f87171', user_not_found:'#f87171', ignored_status:'rgba(240,240,248,.4)', test_ping:'#a78bfa' };
+    pbacks.innerHTML = pb.length ? pb.map(p => `
+      <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;padding:.625rem .875rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:.75rem;font-size:.78125rem">
+        <span style="background:rgba(124,58,237,.15);color:#a78bfa;border-radius:99px;padding:.1rem .5rem;font-weight:700;flex-shrink:0">${p.provider}</span>
+        <span style="color:${outColors[p.outcome] || '#fbbf24'};font-weight:700;flex-shrink:0">${p.outcome || '?'}</span>
+        <span style="color:rgba(240,240,248,.5);flex-shrink:0">${p.ts ? new Date(p.ts).toLocaleTimeString() : ''}</span>
+        <span>user: ${(p.user_id || '—').slice(0, 12)}</span>
+        <span>offer: ${p.offer_id || '—'}</span>
+        <span style="color:#34d399">${p.coins ? '+' + p.coins + ' coins' : ''}</span>
+        <span>amt: ${p.amount || 0}</span>
+        <span style="color:rgba(240,240,248,.3)">ip: ${p.ip || ''}</span>
+      </div>`).join('') : '<div style="color:rgba(240,240,248,.4);font-size:.8125rem">No postbacks received yet.</div>';
+  }
+}
+
+/* Auto-load when diagnostics panel is shown */
+document.addEventListener('DOMContentLoaded', () => {
+  const diagNav = document.querySelector('[data-panel="earn-diag"]');
+  if (diagNav) {
+    diagNav.addEventListener('click', () => {
+      setTimeout(diagRefresh, 150);
+    });
+  }
+});
+</script>
+</body>
+</html>
