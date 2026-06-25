@@ -1,12 +1,14 @@
 const express = require('express');
-const path = require('path');
+const path    = require('path');
+const crypto  = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const ws = require('ws');
 
-const app = express();
+const app  = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true })); // for form-encoded postbacks
 
 /* ── Supabase admin client (service_role) ── */
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
@@ -841,103 +843,369 @@ app.get('/api/earn/orders', requireEarnAuth, async (req, res) => {
   res.json(data || []);
 });
 
-/* ── Offerwall webhook (provider → server → coins) ── */
-const crypto = require('crypto');
+/* ══════════════════════════════════════════════════════════
+   OFFERWALL CONFIG — returns safe (non-secret) IDs to frontend
+══════════════════════════════════════════════════════════ */
+app.get('/api/earn/offerwall-config', (req, res) => {
+  res.json({
+    cpx: {
+      app_id:  process.env.CPX_APP_ID || '33931',
+    },
+    torox: {
+      unit_id: process.env.TOROX_UNIT_ID || '',
+    },
+    adgate: {
+      wall_id: process.env.ADGATE_WALL_ID || '',
+    },
+    lootably: {
+      placement_id: process.env.LOOTABLY_PLACEMENT_ID || '',
+    },
+  });
+});
 
-/* ═══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════
+   CLICK / OFFERWALL-OPEN TRACKING
+   Called from free.js every time a user opens any offerwall.
+══════════════════════════════════════════════════════════ */
+const _clickLog   = [];   // in-memory, last 100 entries
+const _webhookLog = [];   // in-memory, last 100 webhook hits (all outcomes)
+
+function pushLog(arr, entry) {
+  arr.unshift({ ts: new Date().toISOString(), ...entry });
+  if (arr.length > 100) arr.length = 100;
+}
+
+/* Log a click when user opens any offerwall */
+app.post('/api/earn/offerwall-click', requireEarnAuth, async (req, res) => {
+  const uid      = req.earnUser.id;
+  const provider = req.body.provider || 'unknown';
+  const url      = req.body.url      || '';
+  const device   = req.body.device   || '';
+  const ip       = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
+
+  const entry = { user_id: uid, provider, url, device, ip };
+  pushLog(_clickLog, entry);
+  console.log(`[offerwall-click] provider=${provider} user=${uid} ip=${ip} url=${url.slice(0, 120)}`);
+
+  /* Persist to DB (graceful — surveyclick_logs table may not exist) */
+  if (adminDb) {
+    await adminDb.from('survey_click_logs').insert({
+      user_id: uid, provider, url, device, ip,
+      created_at: new Date().toISOString(),
+    }).then(({ error }) => {
+      if (error && !error.message.includes('does not exist')) {
+        console.warn('[offerwall-click] DB log error:', error.message);
+      }
+    });
+  }
+
+  res.json({ ok: true });
+});
+
+/* Legacy CPX-specific click endpoint — keep working for backwards compat */
+app.post('/api/earn/cpx-click', requireEarnAuth, (req, res) => {
+  const uid = req.earnUser.id;
+  const url = req.body.url || '';
+  pushLog(_clickLog, { user_id: uid, provider: 'cpx', url });
+  console.log(`[cpx-click] user=${uid} url=${url.slice(0, 120)}`);
+  res.json({ ok: true });
+});
+
+/* ══════════════════════════════════════════════════════════
+   ADMIN DIAGNOSTICS — all providers
+══════════════════════════════════════════════════════════ */
+
+/* CPX-specific diagnostics (kept for backwards compat) */
+app.get('/api/earn/cpx-diag', requireAdmin, (req, res) => {
+  const cpxSecret   = process.env.CPX_WEBHOOK_SECRET;
+  const cpxAppId    = process.env.CPX_APP_ID || '33931';
+  const baseUrl     = process.env.SITE_URL || 'https://growthlabstudio.qzz.io';
+  res.json({
+    config: {
+      app_id:               cpxAppId,
+      webhook_secret_set:   !!cpxSecret,
+      webhook_secret_length: cpxSecret ? cpxSecret.length : 0,
+      webhook_url:          `${baseUrl}/api/earn/webhook/cpx`,
+      /* IMPORTANT: use {secure_hash} not {hash} in CPX dashboard */
+      postback_format:      `?user_id={user_id}&trans_id={trans_id}&amount_local={amount_local}&status={status}&hash={secure_hash}`,
+      supabase_connected:   !!adminDb,
+    },
+    last_clicks:    _clickLog.filter(c => c.provider === 'cpx').slice(0, 20),
+    last_postbacks: _webhookLog.filter(e => e.provider === 'cpx').slice(0, 20),
+  });
+});
+
+/* Full multi-provider diagnostics */
+app.get('/api/earn/diag', requireAdmin, (req, res) => {
+  const baseUrl = process.env.SITE_URL || 'https://growthlabstudio.qzz.io';
+
+  const providers = {
+    cpx: {
+      app_id:             process.env.CPX_APP_ID || '33931',
+      webhook_secret_set: !!process.env.CPX_WEBHOOK_SECRET,
+      webhook_url:        `${baseUrl}/api/earn/webhook/cpx`,
+      /* CRITICAL: must use {secure_hash} in CPX dashboard, NOT {hash} */
+      postback_url:       `${baseUrl}/api/earn/webhook/cpx?user_id={user_id}&trans_id={trans_id}&amount_local={amount_local}&status={status}&hash={secure_hash}`,
+      hash_algo:          'MD5(trans_id + "-" + CPX_WEBHOOK_SECRET)',
+      ip_whitelist:       ['188.40.3.73', '157.90.97.92', '2a01:4f8:d0a:30ff::2'],
+    },
+    torox: {
+      unit_id:            process.env.TOROX_UNIT_ID || 'NOT_SET',
+      webhook_secret_set: !!process.env.TOROX_WEBHOOK_SECRET,
+      webhook_url:        `${baseUrl}/api/earn/webhook/torox`,
+      postback_url:       `${baseUrl}/api/earn/webhook/torox?user_id={user_id}&trans_id={trans_id}&amount={amount}&status={status}&secret=YOUR_TOROX_SECRET`,
+      hash_algo:          'secret key in ?secret= query param',
+    },
+    adgate: {
+      wall_id:            process.env.ADGATE_WALL_ID || 'NOT_SET',
+      webhook_secret_set: !!process.env.ADGATE_WEBHOOK_SECRET,
+      webhook_url:        `${baseUrl}/api/earn/webhook/adgate`,
+      postback_url:       `${baseUrl}/api/earn/webhook/adgate?uid={user_id}&amount={amount}&tx_id={transaction_id}&sig={signature}`,
+      hash_algo:          'HMAC-SHA256(uid + amount + tx_id, ADGATE_WEBHOOK_SECRET)',
+    },
+    lootably: {
+      placement_id:       process.env.LOOTABLY_PLACEMENT_ID || 'NOT_SET',
+      webhook_secret_set: !!process.env.LOOTABLY_WEBHOOK_SECRET,
+      webhook_url:        `${baseUrl}/api/earn/webhook/lootably`,
+      postback_url:       `${baseUrl}/api/earn/webhook/lootably?placementID={placementID}&uid={uid}&amount={amount}&transactionId={transactionId}&apiKey={apiKey}`,
+      hash_algo:          'apiKey query param matches LOOTABLY_WEBHOOK_SECRET',
+    },
+  };
+
+  const recentClicks    = _clickLog.slice(0, 20);
+  const recentPostbacks = _webhookLog.slice(0, 20);
+
+  /* Per-provider postback stats (from in-memory log) */
+  const stats = {};
+  ['cpx','torox','adgate','lootably'].forEach(p => {
+    const pEntries = _webhookLog.filter(e => e.provider === p);
+    stats[p] = {
+      total_received: pEntries.length,
+      last_received:  pEntries[0]?.ts || null,
+      last_outcome:   pEntries[0]?.outcome || null,
+    };
+  });
+
+  res.json({
+    supabase_connected: !!adminDb,
+    providers,
+    stats,
+    recent_clicks:    recentClicks,
+    recent_postbacks: recentPostbacks,
+  });
+});
+
+/* ══════════════════════════════════════════════════════════
    OFFERWALL WEBHOOK HELPERS
-═══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════════ */
 
-/* Extract normalised params from request (GET or POST) */
+/*
+ * Extract normalised params from each provider's postback format.
+ *
+ * CPX Research GET:
+ *   ?user_id=&trans_id=&amount_local=&status=1&hash={secure_hash}
+ *   NOTE: In CPX dashboard postback URL, use {secure_hash} NOT {hash}
+ *
+ * Torox GET:
+ *   ?user_id=&trans_id=&amount=&status=1&secret=KEY
+ *
+ * AdGate Media GET/POST:
+ *   ?uid=&amount=&tx_id=&sig=HMAC_SHA256
+ *
+ * Lootably GET:
+ *   ?placementID=&uid=&amount=&transactionId=&apiKey=KEY
+ */
 function webhookParams(provider, req) {
-  const q = req.query;
-  const b = req.body || {};
+  const q = req.query || {};
+  const b = req.body  || {};
 
   switch (provider) {
     case 'cpx':
-      /* CPX sends GET with {secure_hash} placeholder (not {hash}):
-         ?user_id=&trans_id=&amount_local=&status=1&hash={secure_hash} */
       return {
-        user_id:  q.user_id  || b.user_id,
-        offer_id: q.trans_id || b.trans_id || null,
-        amount:   q.amount_local || b.amount_local || q.amount || b.amount,
-        status:   q.status   || b.status,
-        /* accept both param names — {secure_hash} is the correct CPX placeholder */
-        hash:     q.hash || q.secure_hash || b.hash || b.secure_hash,
+        user_id:  q.user_id       || b.user_id       || null,
+        offer_id: q.trans_id      || b.trans_id       || null,
+        amount:   q.amount_local  || b.amount_local   || q.amount || b.amount || '0',
+        status:   q.status        || b.status         || '',
+        /* Accept both {secure_hash} and {hash} from CPX — server handles both */
+        hash:     q.secure_hash   || q.hash           || b.secure_hash || b.hash || '',
       };
+
+    case 'torox':
+      return {
+        user_id:  q.user_id  || b.user_id  || null,
+        offer_id: q.trans_id || b.trans_id || q.offer_id || b.offer_id || null,
+        amount:   q.amount   || b.amount   || '0',
+        status:   q.status   || b.status   || '1',
+        hash:     q.secret   || b.secret   || '',
+      };
+
+    case 'adgate':
+      /* AdGate sends: uid, amount, tx_id, sig */
+      return {
+        user_id:  q.uid    || b.uid    || q.user_id  || b.user_id  || null,
+        offer_id: q.tx_id  || b.tx_id  || q.trans_id || b.trans_id || null,
+        amount:   q.amount || b.amount || '0',
+        status:   '1',   // AdGate only posts on completion
+        hash:     q.sig   || b.sig    || q.signature || b.signature || '',
+      };
+
+    case 'lootably':
+      /* Lootably sends: placementID, uid, amount, transactionId, apiKey */
+      return {
+        user_id:  q.uid           || b.uid           || null,
+        offer_id: q.transactionId || b.transactionId || null,
+        amount:   q.amount        || b.amount        || '0',
+        status:   '1',   // Lootably only posts on completion
+        hash:     q.apiKey        || b.apiKey        || '',
+      };
+
     default:
       return {
-        user_id:  b.user_id  || q.user_id,
+        user_id:  b.user_id  || q.user_id  || null,
         offer_id: b.offer_id || q.offer_id || null,
-        amount:   b.amount   || q.amount,
-        status:   b.status   || q.status,
-        hash:     b.hash     || q.hash,
+        amount:   b.amount   || q.amount   || '0',
+        status:   b.status   || q.status   || '',
+        hash:     b.hash     || q.hash     || '',
       };
   }
 }
 
-/* Per-provider signature verification */
+/* Per-provider signature/secret verification */
 function verifyWebhookSignature(provider, req, params) {
   try {
     switch (provider) {
       case 'cpx': {
-        /* CPX Research: hash = MD5(trans_id + "-" + secure_hash)
-           The hyphen is required — see CPX dashboard: md5({trans_id}-yourappsecurehash)
-           Set CPX_WEBHOOK_SECRET to the "secure_hash" value from your CPX app settings */
+        /*
+         * CPX Research hash = MD5(trans_id + "-" + CPX_WEBHOOK_SECRET)
+         * Set CPX_WEBHOOK_SECRET to the "secure_hash" value shown in your
+         * CPX app settings (Research → Apps → [App] → Postback Settings).
+         *
+         * IMPORTANT: In the CPX dashboard postback URL, use placeholder
+         * {secure_hash} (not {hash}) so CPX fills in the real hash value.
+         * Example: ...&hash={secure_hash}
+         */
         const secret = process.env.CPX_WEBHOOK_SECRET;
-        if (!secret) return true; // secret not set → allow (set to enforce)
-        const { hash, offer_id } = params; // offer_id = trans_id
-        if (!hash || !offer_id) return false;
+        if (!secret) {
+          console.warn('[webhook/cpx] CPX_WEBHOOK_SECRET not set — skipping hash check (insecure!)');
+          return true;
+        }
+        const { hash, offer_id } = params;
+        if (!hash || !offer_id) {
+          console.warn(`[webhook/cpx] missing hash or trans_id — hash="${hash}" offer_id="${offer_id}"`);
+          return false;
+        }
         const expected = crypto.createHash('md5')
-          .update(String(offer_id) + '-' + secret).digest('hex');
-        return hash === expected;
+          .update(String(offer_id) + '-' + secret)
+          .digest('hex');
+        const ok = hash.toLowerCase() === expected.toLowerCase();
+        if (!ok) console.warn(`[webhook/cpx] hash mismatch — got="${hash}" expected="${expected}"`);
+        return ok;
       }
+
       case 'torox': {
-        /* Torox: secret key in query param ?secret= */
+        /*
+         * Torox: sends a shared secret in ?secret= query param.
+         * Set TOROX_WEBHOOK_SECRET to the secret you configure in Torox dashboard.
+         */
         const secret = process.env.TOROX_WEBHOOK_SECRET;
-        if (!secret) return true;
-        return req.query.secret === secret;
+        if (!secret) {
+          console.warn('[webhook/torox] TOROX_WEBHOOK_SECRET not set — skipping secret check (insecure!)');
+          return true;
+        }
+        const ok = params.hash === secret;
+        if (!ok) console.warn(`[webhook/torox] secret mismatch`);
+        return ok;
       }
+
       case 'adgate': {
-        /* AdGate: HMAC-SHA1 signature */
+        /*
+         * AdGate Media: HMAC-SHA256 of specific concatenated fields.
+         * Signature = HMAC-SHA256(uid + amount + tx_id, ADGATE_WEBHOOK_SECRET)
+         * Set ADGATE_WEBHOOK_SECRET to your AdGate API secret key.
+         */
         const secret = process.env.ADGATE_WEBHOOK_SECRET;
-        if (!secret) return true;
-        const sig = req.query.signature || (req.body || {}).signature;
-        if (!sig) return false;
-        const payload = JSON.stringify(req.body);
-        const expected = crypto.createHmac('sha1', secret).update(payload).digest('hex');
-        return sig === expected;
+        if (!secret) {
+          console.warn('[webhook/adgate] ADGATE_WEBHOOK_SECRET not set — skipping sig check (insecure!)');
+          return true;
+        }
+        const { hash, user_id, amount, offer_id } = params;
+        if (!hash) return false;
+        /* AdGate signature: HMAC-SHA256 of uid+amount+tx_id */
+        const payload  = String(user_id || '') + String(amount || '') + String(offer_id || '');
+        const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+        const ok = hash.toLowerCase() === expected.toLowerCase();
+        if (!ok) console.warn(`[webhook/adgate] signature mismatch`);
+        return ok;
       }
+
       case 'lootably': {
-        /* Lootably: API key in header or query */
+        /*
+         * Lootably: sends your API key in ?apiKey= query param.
+         * Set LOOTABLY_WEBHOOK_SECRET to the API key shown in your Lootably dashboard.
+         */
         const secret = process.env.LOOTABLY_WEBHOOK_SECRET;
-        if (!secret) return true;
-        const key = req.headers['x-lootably-secret'] || req.query.apiKey;
-        return key === secret;
+        if (!secret) {
+          console.warn('[webhook/lootably] LOOTABLY_WEBHOOK_SECRET not set — skipping key check (insecure!)');
+          return true;
+        }
+        const ok = params.hash === secret;
+        if (!ok) console.warn(`[webhook/lootably] apiKey mismatch`);
+        return ok;
       }
+
       default:
         return true;
     }
   } catch (e) {
-    console.error('[webhook/verify] error:', e.message);
+    console.error('[webhook/verify] unexpected error:', e.message);
     return false;
   }
 }
 
+/* CPX IP whitelist — warn only (set CPX_ENFORCE_IP=true to block) */
+const CPX_ALLOWED_IPS = ['188.40.3.73', '157.90.97.92', '2a01:4f8:d0a:30ff::2'];
+function cpxIpCheck(req) {
+  const raw = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
+  const ip  = raw.split(',')[0].trim();
+  if (!CPX_ALLOWED_IPS.includes(ip)) {
+    console.warn(`[webhook/cpx] IP not in CPX whitelist: ${ip} (allowed: ${CPX_ALLOWED_IPS.join(', ')})`);
+    if (process.env.CPX_ENFORCE_IP === 'true') return false;
+  }
+  return true;
+}
+
 /* Shared handler used by both GET and POST routes */
 async function handleWebhook(req, res) {
-  if (!adminDb) return res.status(503).send('1');
+  if (!adminDb) {
+    console.error('[webhook] adminDb not configured — cannot process postback');
+    return res.status(503).send('1'); // return 1 so provider doesn't retry forever
+  }
+
   const { provider } = req.params;
   const params = webhookParams(provider, req);
 
   const { user_id, offer_id, amount, status } = params;
   const statusStr = String(status || '');
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  /* ── CPX status=2 → reversed transaction (claw back coins) ── */
+  /* Log EVERY incoming postback immediately for diagnostics */
+  const logEntry = {
+    provider, user_id, offer_id, amount, status: statusStr, ip, outcome: 'processing',
+  };
+  pushLog(_webhookLog, logEntry);
+  console.log(`[webhook/${provider}] IN user=${user_id} offer=${offer_id} amount=${amount} status=${statusStr} ip=${ip}`);
+
+  /* ── CPX IP whitelist check ── */
+  if (provider === 'cpx' && !cpxIpCheck(req)) {
+    logEntry.outcome = 'ip_blocked';
+    return res.status(403).send('0');
+  }
+
+  /* ── CPX status=2 → reversal (claw back coins) ── */
   if (provider === 'cpx' && statusStr === '2') {
-    console.log(`[webhook/cpx] reversal for trans_id=${offer_id} user=${user_id}`);
+    console.log(`[webhook/cpx] REVERSAL for trans_id=${offer_id} user=${user_id}`);
+    logEntry.outcome = 'reversal';
     if (offer_id) {
-      /* Find the original reward transaction */
       const { data: orig } = await adminDb.from('wallet_transactions')
         .select('id, amount, user_id')
         .eq('provider_offer_id', String(offer_id))
@@ -946,12 +1214,12 @@ async function handleWebhook(req, res) {
         .maybeSingle();
 
       if (orig) {
-        const { data: user } = await adminDb.from('earn_users')
+        const { data: earnUser } = await adminDb.from('earn_users')
           .select('coins, lifetime_earned').eq('id', orig.user_id).maybeSingle();
-        if (user) {
+        if (earnUser) {
           await adminDb.from('earn_users').update({
-            coins:           Math.max(0, (user.coins || 0) - orig.amount),
-            lifetime_earned: Math.max(0, (user.lifetime_earned || 0) - orig.amount),
+            coins:           Math.max(0, (earnUser.coins || 0) - orig.amount),
+            lifetime_earned: Math.max(0, (earnUser.lifetime_earned || 0) - orig.amount),
           }).eq('id', orig.user_id);
 
           const now = new Date().toISOString();
@@ -960,73 +1228,89 @@ async function handleWebhook(req, res) {
             amount:            -orig.amount,
             source:            'reversal_cpx',
             provider:          'cpx',
-            provider_offer_id: offer_id + '_reversed',
+            provider_offer_id: String(offer_id) + '_reversed',
             status:            'reversed',
             created_at:        now,
           });
-          /* Mark original as reversed */
           await adminDb.from('wallet_transactions').update({ status: 'reversed' }).eq('id', orig.id);
           console.log(`[webhook/cpx] reversed ${orig.amount} coins from user ${orig.user_id}`);
         }
+      } else {
+        console.warn(`[webhook/cpx] reversal: no original completed transaction found for trans_id=${offer_id}`);
       }
     }
-    return res.send('1'); // always return 1 so CPX doesn't retry
-  }
-
-  /* ── CPX: only reward on status=1 (completed) ── */
-  if (provider === 'cpx' && statusStr !== '1') {
-    console.log(`[webhook/cpx] status=${statusStr} — ignoring`);
     return res.send('1');
   }
 
-  /* Signature check */
+  /* ── CPX: ignore screen-outs, bonuses unless status=1 ── */
+  if (provider === 'cpx' && statusStr !== '1') {
+    console.log(`[webhook/cpx] status=${statusStr} — not a completion, ignoring`);
+    logEntry.outcome = 'ignored_status';
+    return res.send('1');
+  }
+
+  /* ── Signature / secret verification ── */
   if (!verifyWebhookSignature(provider, req, params)) {
     console.warn(`[webhook/${provider}] SIGNATURE MISMATCH — rejected`);
+    logEntry.outcome = 'sig_fail';
     return res.status(403).send('0');
   }
 
+  /* ── Require user_id ── */
   if (!user_id) {
-    console.warn(`[webhook/${provider}] missing user_id`);
+    console.warn(`[webhook/${provider}] missing user_id in postback`);
+    logEntry.outcome = 'missing_user_id';
     return res.status(400).send('0');
   }
-  /* amount=0 is a valid test ping from CPX — acknowledge but don't reward */
+
+  /* ── Amount=0 is a CPX test ping — acknowledge but don't reward ── */
   if (!amount || Number(amount) <= 0) {
-    console.log(`[webhook/${provider}] amount=${amount} (test ping or zero) — acknowledged`);
+    console.log(`[webhook/${provider}] amount=${amount} (test ping or zero) — acknowledged without reward`);
+    logEntry.outcome = 'test_ping';
     return res.send('1');
   }
 
-  /* Idempotency: block duplicate trans_id */
+  /* ── Idempotency: block duplicate transactions ── */
   if (offer_id) {
     const { data: dup } = await adminDb.from('wallet_transactions')
-      .select('id').eq('provider_offer_id', String(offer_id)).eq('provider', provider)
-      .eq('status', 'completed').maybeSingle();
+      .select('id')
+      .eq('provider_offer_id', String(offer_id))
+      .eq('provider', provider)
+      .eq('status', 'completed')
+      .maybeSingle();
     if (dup) {
-      console.log(`[webhook/${provider}] duplicate offer_id ${offer_id} — skipped`);
+      console.log(`[webhook/${provider}] DUPLICATE offer_id=${offer_id} — skipped (anti-replay)`);
+      logEntry.outcome = 'duplicate';
       return res.send('1');
     }
   }
 
+  /* ── Look up user ── */
   const coins = Math.round(Number(amount));
   const now   = new Date().toISOString();
 
-  const { data: user } = await adminDb.from('earn_users')
+  const { data: earnUser } = await adminDb.from('earn_users')
     .select('coins, lifetime_earned').eq('id', user_id).maybeSingle();
-  if (!user) {
-    console.warn(`[webhook/${provider}] user not found: ${user_id}`);
+  if (!earnUser) {
+    console.warn(`[webhook/${provider}] user not found in earn_users: ${user_id}`);
+    logEntry.outcome = 'user_not_found';
     return res.status(404).send('0');
   }
 
+  /* ── Credit coins (server-side only, never trust frontend) ── */
   const { error: updateErr } = await adminDb.from('earn_users').update({
-    coins:           (user.coins || 0) + coins,
-    lifetime_earned: (user.lifetime_earned || 0) + coins,
+    coins:           (earnUser.coins || 0) + coins,
+    lifetime_earned: (earnUser.lifetime_earned || 0) + coins,
   }).eq('id', user_id);
 
   if (updateErr) {
-    console.error(`[webhook/${provider}] DB update error:`, updateErr.message);
+    console.error(`[webhook/${provider}] DB update error: ${updateErr.message}`);
+    logEntry.outcome = 'db_error';
     return res.status(500).send('0');
   }
 
-  await adminDb.from('wallet_transactions').insert({
+  /* ── Log transaction ── */
+  const { error: txErr } = await adminDb.from('wallet_transactions').insert({
     user_id,
     amount:            coins,
     source:            'offerwall_' + provider,
@@ -1035,12 +1319,15 @@ async function handleWebhook(req, res) {
     status:            'completed',
     created_at:        now,
   });
+  if (txErr) console.error(`[webhook/${provider}] tx log error: ${txErr.message}`);
 
+  logEntry.outcome = 'rewarded';
+  logEntry.coins   = coins;
   console.log(`[webhook/${provider}] ✓ +${coins} coins → user ${user_id} (offer ${offer_id})`);
   res.send('1');
 }
 
-/* CPX sends GET; Torox/AdGate/Lootably typically send POST — support both */
+/* All providers support both GET and POST */
 app.get('/api/earn/webhook/:provider',  handleWebhook);
 app.post('/api/earn/webhook/:provider', handleWebhook);
 
