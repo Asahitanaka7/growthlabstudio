@@ -1294,7 +1294,8 @@ async function handleWebhook(req, res) {
   if (!earnUser) {
     console.warn(`[webhook/${provider}] user not found in earn_users: ${user_id}`);
     logEntry.outcome = 'user_not_found';
-    return res.status(404).send('0');
+    // Return 1 so provider does not retry endlessly — user_id is wrong, retrying won't help
+    return res.send('1');
   }
 
   /* ── Credit coins (server-side only, never trust frontend) ── */
