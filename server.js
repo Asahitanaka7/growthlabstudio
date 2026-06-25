@@ -138,6 +138,15 @@ app.patch('/api/order/:id', requireAdmin, async (req, res) => {
   const { data, error } = await adminDb.from('orders').update(update)
     .eq('order_id', req.params.id).select().single();
   if (error) return res.status(500).json({ error: error.message });
+
+  /* Sync status to coin_orders table if this is a coin order */
+  const ordId = req.params.id;
+  if (ordId.startsWith('COIN-') && req.body.status !== undefined) {
+    await adminDb.from('coin_orders').update({ status: req.body.status })
+      .eq('order_id', ordId)
+      .catch(e => console.warn('[patch/order] coin_orders sync failed:', e.message));
+  }
+
   res.json(data);
 });
 
@@ -153,8 +162,20 @@ app.delete('/api/order/:id', requireAdmin, async (req, res) => {
 app.get('/api/stats', requireAdmin, async (req, res) => {
   const { data } = await adminDb.from('orders').select('*');
   const orders = data || [];
-  const totalRevenue = orders.filter(o => o.payment_status === 'Verified')
+
+  /* Parse payment_method from notes JSON (coin orders store it there) */
+  const withMethod = orders.map(o => {
+    let extra = {};
+    try { extra = JSON.parse(o.notes || '{}'); } catch {}
+    return { ...o, _pm: extra.payment_method || 'cash' };
+  });
+
+  const cashOrders = withMethod.filter(o => o._pm !== 'coins');
+  const coinOrders = withMethod.filter(o => o._pm === 'coins');
+
+  const totalRevenue = cashOrders.filter(o => o.payment_status === 'Verified')
     .reduce((s, o) => s + (parseFloat(o.price) || 0), 0);
+
   res.json({
     totalOrders:      orders.length,
     pendingOrders:    orders.filter(o => o.status === 'Pending').length,
@@ -162,7 +183,9 @@ app.get('/api/stats', requireAdmin, async (req, res) => {
     completedOrders:  orders.filter(o => o.status === 'Completed').length,
     rejectedOrders:   orders.filter(o => o.status === 'Rejected').length,
     totalRevenue,
-    totalCustomers: new Set(orders.map(o => (o.username || '').toLowerCase()).filter(Boolean)).size,
+    totalCustomers:   new Set(orders.map(o => (o.username || '').toLowerCase()).filter(Boolean)).size,
+    cashOrders:       cashOrders.length,
+    coinOrders:       coinOrders.length,
   });
 });
 
@@ -751,37 +774,81 @@ app.post('/api/earn/redeem', requireEarnAuth, async (req, res) => {
     return res.status(400).json({ error: 'service, coins_spent and instagram_username are required' });
   if (coins_spent < 1) return res.status(400).json({ error: 'Invalid coins amount' });
 
+  /* ── Fetch user and validate balance ── */
   const { data: user, error: ue } = await adminDb.from('earn_users')
-    .select('coins').eq('id', req.earnUser.id).single();
+    .select('coins, email, name').eq('id', req.earnUser.id).single();
   if (ue || !user) return res.status(404).json({ error: 'User not found' });
   if ((user.coins || 0) < coins_spent)
     return res.status(400).json({ error: 'Insufficient coins' });
 
-  const now = new Date().toISOString();
+  const now     = new Date().toISOString();
   const orderId = 'COIN-' + Math.floor(100000 + Math.random() * 900000);
+
+  /* ── 1. Insert into coin_orders (earn platform record) ── */
   const { data: order, error: oe } = await adminDb.from('coin_orders').insert({
-    order_id:          orderId,
-    user_id:           req.earnUser.id,
+    order_id:           orderId,
+    user_id:            req.earnUser.id,
     service,
-    quantity:          quantity || 0,
+    quantity:           quantity || 0,
     coins_spent,
     instagram_username: username,
-    status:            'Pending',
-    created_at:        now,
+    username,
+    status:             'Pending',
+    created_at:         now,
   }).select().single();
-  if (oe) { console.error('[earn/redeem]', oe.message); return res.status(500).json({ error: oe.message }); }
+  if (oe) { console.error('[earn/redeem] coin_orders insert:', oe.message); return res.status(500).json({ error: oe.message }); }
 
+  /* ── 2. ALSO insert into orders table so admin sees it ── */
+  const adminOrderNotes = JSON.stringify({
+    postUrl:        '',
+    customerNotes:  '',
+    adminNotes:     [],
+    normalAmount:   0,
+    payment_method: 'coins',
+    coins_spent:    coins_spent,
+    earn_user_id:   req.earnUser.id,
+  });
+  const { error: ordersErr } = await adminDb.from('orders').insert({
+    order_id:       orderId,
+    username:       username,
+    service:        service,
+    quantity:       quantity || 0,
+    price:          0,
+    status:         'Pending',
+    payment_status: 'Paid',
+    notes:          adminOrderNotes,
+    created_at:     now,
+  });
+  if (ordersErr) {
+    console.warn('[earn/redeem] orders table insert failed (coin order still created):', ordersErr.message);
+  }
+
+  /* ── 3. Deduct coins ── */
   await adminDb.from('earn_users')
     .update({ coins: (user.coins || 0) - coins_spent }).eq('id', req.earnUser.id);
+
+  /* ── 4. Log wallet transaction ── */
   await adminDb.from('wallet_transactions').insert({
-    user_id:  req.earnUser.id,
-    amount:   -coins_spent,
-    source:   'redeem_' + service.replace(/\s+/g, '_').toLowerCase(),
-    provider: 'system',
-    status:   'completed',
+    user_id:    req.earnUser.id,
+    amount:     -coins_spent,
+    source:     'redeem_' + service.replace(/\s+/g, '_').toLowerCase(),
+    provider:   'system',
+    status:     'completed',
     created_at: now,
   });
 
+  /* ── 5. Admin notification ── */
+  const notifList = await getNotifList().catch(() => []);
+  notifList.unshift({
+    id:        'notif_coin_' + Date.now(),
+    title:     '🪙 New Coin Order',
+    message:   `@${username} redeemed ${coins_spent} coins for ${quantity || ''} ${service} (Order: ${orderId})`,
+    type:      'coin_order',
+    createdAt: now,
+  });
+  await saveNotifList(notifList).catch(() => {});
+
+  console.log(`[earn/redeem] ✓ order=${orderId} user=${req.earnUser.id} service=${service} qty=${quantity} coins=${coins_spent}`);
   res.json({ order, orderId });
 });
 
